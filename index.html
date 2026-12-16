@@ -205,7 +205,7 @@
         <div class="division-card">
           <div class="div-badge" id="league-div-badge">DIVISION 10</div>
           <div class="div-record" id="league-record-text">現在成績: 0勝 0分 0敗（昇格まであと 3勝）</div>
-          <div class="div-ai-level" id="league-ai-info">対戦相手AIランク: ビギナー〜アマチュア</div>
+          <div class="div-ai-level" id="league-ai-info">対戦相手AIランク: レジェンド戦術AI搭載</div>
           <div class="div-reward-info">昇格報酬: 50,000 GP（上位Divで豪華報酬）</div>
         </div>
 
@@ -237,7 +237,7 @@
         <div class="free-match-box">
           <div class="free-icon">⚡</div>
           <div class="free-title">CPU テストマッチ</div>
-          <div class="free-sub">難易度：スタンダード（報酬・変動なし）</div>
+          <div class="free-sub">難易度：スーパースターAI（報酬・変動なし）</div>
           <ul class="free-features">
             <li>・マイチームの陣形がそのまま反映</li>
             <li>・パスワークやシュートの操作練習</li>
@@ -245,7 +245,7 @@
           </ul>
         </div>
 
-        <button class="start-match-btn free-btn" onclick="startMatch('free', { name: 'フリー戦（練習試合）', aiLevel: 1.0 })">
+        <button class="start-match-btn free-btn" onclick="startMatch('free', { name: 'フリー戦（練習試合）', aiLevel: 1.08 })">
           ▶ フリー戦を始める
         </button>
       </div>
@@ -289,7 +289,6 @@
       </div>
     </div>
 
-    <!-- ゴール／ハーフタイム／セットプレー／試合終了バナー -->
     <div id="match-banner-overlay" class="hidden">
       <div class="banner-box">
         <div class="banner-title" id="banner-title">GOAL!!</div>
@@ -325,6 +324,7 @@
   </div>
 
   <script src="./home.js"></script>
+  <script src="./ai_brain.js"></script>
   <script src="./match.js"></script>
 </body>
 </html>
