@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>FOOTBALL GAME - HOME</title>
+  <title>FOOTBALL GAME - HOME & GACHA</title>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
@@ -14,7 +14,7 @@
         <div class="emblem">⚽</div>
         <div>
           <div class="club-name">MY DREAM CLUB</div>
-          <div class="team-power">TEAM POWER: <span>3,150</span></div>
+          <div class="team-power">獲得選手数: <span id="owned-count">0</span> 人</div>
         </div>
       </div>
 
@@ -35,10 +35,11 @@
       <div class="section-header">
         <span class="badge">BOX DRAW</span>
         <h2>スペシャルガチャ（各20分に1回ドロー可能）</h2>
+        <button class="debug-reset-btn" onclick="resetTimersForTest()" title="テスト用：20分待ちをリセット">⚡テスト用タイマー回復</button>
       </div>
 
       <div class="gacha-grid">
-        <!-- 一番左：250BOX（BIGTIME）ドロー / 1ヶ月に1度変更 -->
+        <!-- 一番左：250BOX（BIGTIME）ドロー -->
         <div class="gacha-card bigtime" onclick="tryFreeDraw('bigtime')">
           <div class="card-top-meta">
             <span class="cycle-tag">1ヶ月に1度更新</span>
@@ -47,11 +48,11 @@
           <div class="card-type">250BOX DRAW</div>
           <div class="card-visual">👑</div>
           <div class="card-title">BIGTIME ドロー</div>
-          <div class="card-sub">伝説のBIGTIME選手 登場</div>
+          <div class="card-sub" id="hits-bigtime">当たりBIGTIME: 残り 3/3体</div>
           <div class="draw-status-btn ready" id="btn-bigtime">無料ドロー可能！</div>
         </div>
 
-        <!-- 真ん中：150BOX（EPIC）ドロー / 2週間に1度変更 -->
+        <!-- 真ん中：150BOX（EPIC）ドロー -->
         <div class="gacha-card epic" onclick="tryFreeDraw('epic')">
           <div class="card-top-meta">
             <span class="cycle-tag">2週間に1度更新</span>
@@ -60,11 +61,11 @@
           <div class="card-type">150BOX DRAW</div>
           <div class="card-visual">⚡</div>
           <div class="card-title">EPIC ガチャ</div>
-          <div class="card-sub">厳選エピック選手 収録</div>
+          <div class="card-sub" id="hits-epic">当たりEPIC: 残り 3/3体</div>
           <div class="draw-status-btn ready" id="btn-epic">無料ドロー可能！</div>
         </div>
 
-        <!-- 一番右：30BOXドロー / 当たり枠1体 / 1週間に1度変更 -->
+        <!-- 一番右：30BOXドロー -->
         <div class="gacha-card weekly" onclick="tryFreeDraw('weekly')">
           <div class="card-top-meta">
             <span class="cycle-tag">1週間に1度更新</span>
@@ -73,7 +74,7 @@
           <div class="card-type">30BOX DRAW</div>
           <div class="card-visual">🎯</div>
           <div class="card-title">ウィークリー30BOX</div>
-          <div class="card-sub">当たり枠 1体限定！</div>
+          <div class="card-sub" id="hits-weekly">当たり枠: 残り 1/1体</div>
           <div class="draw-status-btn ready" id="btn-weekly">無料ドロー可能！</div>
         </div>
       </div>
@@ -81,7 +82,6 @@
 
     <!-- 下段：しあい（水色）・チーム・選手獲得（黒色） -->
     <section id="main-menu-grid">
-      <!-- しあい（背景水色） -->
       <button class="menu-card match-cyan" onclick="selectMenu('しあい（MATCH）モードを選択！')">
         <div class="menu-icon">🏟️</div>
         <div class="menu-en">MATCH</div>
@@ -89,7 +89,6 @@
         <div class="menu-desc">CPU対戦・ランクマッチ</div>
       </button>
 
-      <!-- チーム -->
       <button class="menu-card team-dark" onclick="selectMenu('チーム（TEAM）編成画面を選択！')">
         <div class="menu-icon">👕</div>
         <div class="menu-en">MY TEAM</div>
@@ -97,7 +96,6 @@
         <div class="menu-desc">フォーメーション・選手管理</div>
       </button>
 
-      <!-- 選手獲得（背景黒色） -->
       <button class="menu-card scout-black" onclick="selectMenu('選手獲得（SCOUT / CONTRACT）画面を選択！')">
         <div class="menu-icon">🖋️</div>
         <div class="menu-en">SIGNING</div>
@@ -106,7 +104,41 @@
       </button>
     </section>
 
+    <!-- 一番下のスペース：通常選手＆獲得結果表示エリア -->
+    <section id="result-log-section">
+      <div class="result-header">
+        <span>📋 ガチャ獲得結果（通常選手はここに表示されます）</span>
+      </div>
+      <div id="result-list" class="result-list">
+        <div class="empty-msg">上のガチャカードをクリックして選手を獲得しよう！</div>
+      </div>
+    </section>
+
     <div id="toast-message"></div>
+  </div>
+
+  <!-- 当たり枠専用：背景に雷が落ちる豪華演出オーバーレイ -->
+  <div id="jackpot-overlay" class="hidden" onclick="closeJackpot()">
+    <div class="lightning-flash"></div>
+    <!-- SVGで描くリアルな稲妻（雷） -->
+    <svg class="lightning-bolt bolt-left" viewBox="0 0 100 300">
+      <polygon points="55,0 15,130 48,130 20,300 90,115 52,115" fill="#fef08a" stroke="#facc15" stroke-width="3"/>
+    </svg>
+    <svg class="lightning-bolt bolt-right" viewBox="0 0 100 300">
+      <polygon points="45,0 85,140 50,140 75,300 10,120 48,120" fill="#e0f2fe" stroke="#38bdf8" stroke-width="3"/>
+    </svg>
+
+    <div class="jackpot-card" id="jackpot-card-box">
+      <div class="jp-banner" id="jp-rarity">BIGTIME</div>
+      <div class="jp-pos-ovr">
+        <span id="jp-pos">CF</span>
+        <span id="jp-ovr">105</span>
+      </div>
+      <div class="jp-avatar" id="jp-icon">👑</div>
+      <div class="jp-name" id="jp-name">レジェンド・ストライカー</div>
+      <div class="jp-desc" id="jp-desc">決定力99 / スピード98</div>
+      <div class="jp-close-hint">画面をタップして閉じる</div>
+    </div>
   </div>
 
   <script src="./home.js"></script>
