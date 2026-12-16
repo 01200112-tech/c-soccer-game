@@ -32,7 +32,6 @@
       </div>
     </header>
 
-    <!-- 上段：紫色のガチャエリア -->
     <section id="gacha-section">
       <div class="section-header">
         <span class="badge">BOX DRAW</span>
@@ -79,7 +78,6 @@
       </div>
     </section>
 
-    <!-- 中段：しあい（水色）・チーム・選手獲得（黒色） -->
     <section id="main-menu-grid">
       <button class="menu-card match-cyan" onclick="openMatchMenu()">
         <div class="menu-icon">🏟️</div>
@@ -103,7 +101,6 @@
       </button>
     </section>
 
-    <!-- 一番下のスペース：獲得結果 -->
     <section id="result-log-section">
       <div class="result-header">
         <span>📋 ガチャ獲得結果（獲得した選手は自動でマイチームの「ベンチ外」に入ります）</span>
@@ -182,7 +179,7 @@
   </div>
 
   <!-- =========================================
-       画面3：試合モード選択（左：リーグ戦 / 中：イベント戦 / 右：フリー戦）
+       画面3：試合モード選択
        ========================================= -->
   <div id="match-menu-screen" class="hidden">
     <header class="myteam-topbar">
@@ -198,7 +195,6 @@
     </header>
 
     <div class="match-modes-grid">
-      <!-- 左：リーグ戦（本家ディビジョン戦再現） -->
       <div class="mode-column league-col">
         <div class="mode-col-header">
           <span class="mode-tag">eFOOTBALL LEAGUE</span>
@@ -218,7 +214,6 @@
         </button>
       </div>
 
-      <!-- 中央：イベント戦（超希少コイン獲得・5個・20分更新） -->
       <div class="mode-column event-col">
         <div class="mode-col-header">
           <div class="event-top-row">
@@ -229,12 +224,9 @@
           <p>全5イベント制覇で貴重なコインを獲得！（1イベント初回勝利で <strong>+50 COIN</strong>）</p>
         </div>
 
-        <div class="event-list" id="event-stages-list">
-          <!-- JSで5つのイベントを生成 -->
-        </div>
+        <div class="event-list" id="event-stages-list"></div>
       </div>
 
-      <!-- 右：フリー戦（何もかかっていないただの試合） -->
       <div class="mode-column free-col">
         <div class="mode-col-header">
           <span class="mode-tag free-tag">FRIENDLY MATCH</span>
@@ -264,7 +256,6 @@
        画面4：2.5D斜め見下ろし試合エンジン画面
        ========================================= -->
   <div id="match-gameplay-screen" class="hidden">
-    <!-- 上部スコアボード（本家TV中継風） -->
     <div class="match-hud-top">
       <div class="scoreboard-box">
         <span class="team-abbr home">MYC</span>
@@ -278,19 +269,15 @@
       <button class="quit-match-btn" onclick="abortMatch()">試合中断</button>
     </div>
 
-    <!-- メイン2.5Dピッチキャンバス -->
     <canvas id="match-canvas"></canvas>
 
-    <!-- 画面下部：本家イーフト風バーチャルパッド -->
     <div class="virtual-pad-layer">
-      <!-- 左下：360度アナログ移動スティック -->
       <div id="joystick-zone" class="joystick-zone">
         <div class="joystick-base">
           <div id="joystick-knob" class="joystick-knob"></div>
         </div>
       </div>
 
-      <!-- 右下：状況連動4ボタン（攻撃時・守備時） -->
       <div class="action-buttons-zone">
         <div class="shot-gauge-bar"><div id="shot-gauge-fill"></div></div>
         <div class="pad-diamond">
@@ -302,20 +289,19 @@
       </div>
     </div>
 
-    <!-- ゴール／ハーフタイム／試合終了バナー -->
+    <!-- ゴール／ハーフタイム／セットプレー／試合終了バナー -->
     <div id="match-banner-overlay" class="hidden">
       <div class="banner-box">
         <div class="banner-title" id="banner-title">GOAL!!</div>
         <div class="banner-sub" id="banner-sub">決めた選手名</div>
+        <button id="banner-secondhalf-btn" class="hidden" style="background:#38bdf8;color:#082f49;border:none;padding:10px 24px;border-radius:10px;font-weight:900;font-size:14px;cursor:pointer;margin-right:8px;" onclick="startSecondHalf()">▶ 後半キックオフ</button>
         <button id="banner-action-btn" class="hidden" onclick="finishMatchAndReturn()">ホーム／モード選択へ戻る</button>
       </div>
     </div>
   </div>
 
-  <!-- トースト通知 -->
   <div id="toast-message"></div>
 
-  <!-- 当たり枠専用：雷演出オーバーレイ -->
   <div id="jackpot-overlay" class="hidden" onclick="closeJackpot()">
     <div class="lightning-flash"></div>
     <svg class="lightning-bolt bolt-left" viewBox="0 0 100 300">
