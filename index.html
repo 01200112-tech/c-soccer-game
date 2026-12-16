@@ -2,8 +2,8 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>FOOTBALL GAME - HOME / MY TEAM / MATCH</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>FOOTBALL GAME - E-FOOTBALL STYLE</title>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
@@ -23,16 +23,16 @@
       <div class="currency-group">
         <div class="currency-box gp">
           <span class="label">GP</span>
-          <span id="display-gp">1,250,000</span>
+          <span id="user-gp">1,250,000</span>
         </div>
         <div class="currency-box coin">
           <span class="label">COIN</span>
-          <span id="display-coin">300</span>
+          <span id="user-coin">150</span>
         </div>
       </div>
     </header>
 
-    <!-- 上段：紫色のガチャエリア（3つのBOXドロー） -->
+    <!-- 上段：紫色のガチャエリア -->
     <section id="gacha-section">
       <div class="section-header">
         <span class="badge">BOX DRAW</span>
@@ -81,11 +81,11 @@
 
     <!-- 中段：しあい（水色）・チーム・選手獲得（黒色） -->
     <section id="main-menu-grid">
-      <button class="menu-card match-cyan" onclick="openMatchHub()">
+      <button class="menu-card match-cyan" onclick="openMatchMenu()">
         <div class="menu-icon">🏟️</div>
         <div class="menu-en">MATCH</div>
         <div class="menu-ja">しあい</div>
-        <div class="menu-desc">フリー戦・イベント戦・リーグ戦</div>
+        <div class="menu-desc">リーグ戦・イベント戦・フリー戦</div>
       </button>
 
       <button class="menu-card team-dark" onclick="openMyTeam()">
@@ -103,7 +103,7 @@
       </button>
     </section>
 
-    <!-- 一番下のスペース：通常選手＆獲得結果表示エリア -->
+    <!-- 一番下のスペース：獲得結果 -->
     <section id="result-log-section">
       <div class="result-header">
         <span>📋 ガチャ獲得結果（獲得した選手は自動でマイチームの「ベンチ外」に入ります）</span>
@@ -163,7 +163,6 @@
           <div class="pitch-line center-circle"></div>
           <div class="pitch-line penalty-top"></div>
           <div class="pitch-line penalty-bottom"></div>
-
           <div id="starters-layer"></div>
 
           <button id="pos-edit-btn" class="pos-edit-btn" onclick="togglePositionEdit()" title="ここを押すとポジションエディットができるよ">
@@ -183,92 +182,132 @@
   </div>
 
   <!-- =========================================
-       画面3：試合モード選択ハブ（フリー戦 / イベント戦 / リーグ戦）
+       画面3：試合モード選択（左：リーグ戦 / 中：イベント戦 / 右：フリー戦）
        ========================================= -->
-  <div id="match-hub-screen" class="hidden">
+  <div id="match-menu-screen" class="hidden">
     <header class="myteam-topbar">
-      <button class="back-home-btn" onclick="closeMatchHub()">◀ ホームへ戻る</button>
+      <button class="back-home-btn" onclick="closeMatchMenu()">◀ ホームへ戻る</button>
       <div class="myteam-title-box">
         <span class="myteam-badge" style="background:#38bdf8;">MATCH MODE</span>
-        <h2>試合モード選択（1試合 10分制：前半5分 / 後半5分）</h2>
+        <h2>対戦モード選択</h2>
       </div>
       <div class="currency-box coin">
         <span class="label">COIN</span>
-        <span id="hub-coin-display">300</span>
+        <span id="match-menu-coin">150</span>
       </div>
     </header>
 
-    <!-- 3つのモード選択カード：左（フリー戦）・真ん中（イベント戦）・右（リーグ戦） -->
-    <div id="match-mode-cards" class="match-modes-grid">
-      <!-- 左：フリー戦 -->
-      <div class="mode-select-card free-mode" onclick="startMatchDirectly('free', 'フリーマッチ（親善試合）', 72)">
-        <div class="mode-top-badge">FREE MATCH</div>
-        <div class="mode-big-icon">⚽</div>
-        <h3>フリー戦</h3>
-        <p class="mode-sub">好きなだけ練習・戦術テストができる10分間のエキシビションマッチ</p>
-        <div class="mode-reward-box">報酬: 1,500 GP（何度でもプレイ可能）</div>
-        <div class="mode-action-btn">キックオフ ▶</div>
-      </div>
-
-      <!-- 真ん中：イベント戦（希少コインが貰える5つのイベント） -->
-      <div class="mode-select-card event-mode" onclick="openEventSubList()">
-        <div class="mode-top-badge gold-badge">LIMITED EVENTS (全5種)</div>
-        <div class="mode-big-icon">🪙</div>
-        <h3>イベント戦</h3>
-        <p class="mode-sub">超希少な「COIN」が獲得できる期間限定ツアー＆チャレンジ全5種！</p>
-        <div class="mode-reward-box rare-coin-box">✨ 希少報酬: 最大 250 COIN</div>
-        <div class="mode-action-btn gold-btn">イベント一覧を見る ▶</div>
-      </div>
-
-      <!-- 右：リーグ戦（ディビジョン戦） -->
-      <div class="mode-select-card league-mode" onclick="startMatchDirectly('league', 'eFootball リーグ（Div.9 昇格戦）', 78)">
-        <div class="mode-top-badge league-badge">DIVISION LEAGUE</div>
-        <div class="mode-big-icon">🏆</div>
-        <h3>リーグ戦（ディビジョン戦）</h3>
-        <p class="mode-sub">Div.9から頂点Div.1を目指す真剣勝負！勝利して昇格ポイントを稼ごう</p>
-        <div class="mode-reward-box">現在: Division 9 ｜ 昇格報酬: 50 COIN + 10,000 GP</div>
-        <div class="mode-action-btn league-btn">ディビジョン戦へ ▶</div>
-      </div>
-    </div>
-
-    <!-- イベント戦（全5種）の詳細リスト（真ん中を押すと展開） -->
-    <div id="event-list-panel" class="event-list-panel hidden">
-      <div class="event-list-header">
-        <div>
-          <span class="rare-notice">⚠️ COINはガチャや特別契約に使える超希少通貨です（各イベント初回クリア限定）</span>
-          <h3>🏆 開催中のスペシャルイベント（全5イベント）</h3>
+    <div class="match-modes-grid">
+      <!-- 左：リーグ戦（本家ディビジョン戦再現） -->
+      <div class="mode-column league-col">
+        <div class="mode-col-header">
+          <span class="mode-tag">eFOOTBALL LEAGUE</span>
+          <h3>🏆 リーグ戦（ディビジョン）</h3>
+          <p>勝利して昇格ポイントを獲得し、最高峰Division 1を目指せ！</p>
         </div>
-        <button class="back-home-btn" onclick="closeEventSubList()">◀ 3モード選択に戻る</button>
+
+        <div class="division-card">
+          <div class="div-badge" id="league-div-badge">DIVISION 10</div>
+          <div class="div-record" id="league-record-text">現在成績: 0勝 0分 0敗（昇格まであと 3勝）</div>
+          <div class="div-ai-level" id="league-ai-info">対戦相手AIランク: ビギナー〜アマチュア</div>
+          <div class="div-reward-info">昇格報酬: 50,000 GP（上位Divで豪華報酬）</div>
+        </div>
+
+        <button class="start-match-btn league-btn" onclick="startMatch('league', { name: 'リーグ戦 ' + document.getElementById('league-div-badge').textContent, aiLevel: getLeagueAiLevel() })">
+          ⚽ リーグ戦 Kick Off！
+        </button>
       </div>
-      <div id="event-items-container" class="event-items-grid">
-        <!-- match.js で5つのイベントを自動生成 -->
+
+      <!-- 中央：イベント戦（超希少コイン獲得・5個・20分更新） -->
+      <div class="mode-column event-col">
+        <div class="mode-col-header">
+          <div class="event-top-row">
+            <span class="mode-tag gold-tag">LIMITED COIN EVENT</span>
+            <span class="event-timer-pill" id="event-refresh-timer">更新まで 20:00</span>
+          </div>
+          <h3>🪙 イベント戦（希少コイン獲得）</h3>
+          <p>全5イベント制覇で貴重なコインを獲得！（1イベント初回勝利で <strong>+50 COIN</strong>）</p>
+        </div>
+
+        <div class="event-list" id="event-stages-list">
+          <!-- JSで5つのイベントを生成 -->
+        </div>
+      </div>
+
+      <!-- 右：フリー戦（何もかかっていないただの試合） -->
+      <div class="mode-column free-col">
+        <div class="mode-col-header">
+          <span class="mode-tag free-tag">FRIENDLY MATCH</span>
+          <h3>🏟️ フリー戦（エキシビション）</h3>
+          <p>勝敗ポイントも報酬もかかっていない自由な練習試合。新フォーメーションのテストに最適！</p>
+        </div>
+
+        <div class="free-match-box">
+          <div class="free-icon">⚡</div>
+          <div class="free-title">CPU テストマッチ</div>
+          <div class="free-sub">難易度：スタンダード（報酬・変動なし）</div>
+          <ul class="free-features">
+            <li>・マイチームの陣形がそのまま反映</li>
+            <li>・パスワークやシュートの操作練習</li>
+            <li>・何度でも自由にプレイ可能</li>
+          </ul>
+        </div>
+
+        <button class="start-match-btn free-btn" onclick="startMatch('free', { name: 'フリー戦（練習試合）', aiLevel: 1.0 })">
+          ▶ フリー戦を始める
+        </button>
       </div>
     </div>
   </div>
 
   <!-- =========================================
-       画面4：ステップ1 リアル比率・斜め見下ろし試合スタジアム画面
+       画面4：2.5D斜め見下ろし試合エンジン画面
        ========================================= -->
-  <div id="match-play-screen" class="hidden">
-    <!-- 上部スコアボード＆10分制試合時計 -->
+  <div id="match-gameplay-screen" class="hidden">
+    <!-- 上部スコアボード（本家TV中継風） -->
     <div class="match-hud-top">
       <div class="scoreboard-box">
-        <span class="team-tag home-tag">MY CLUB</span>
+        <span class="team-abbr home">MYC</span>
         <span class="score-num" id="score-home">0</span>
-        <span class="score-divider">-</span>
+        <span class="score-sep">-</span>
         <span class="score-num" id="score-away">0</span>
-        <span class="team-tag away-tag" id="away-team-name">CPU RIVAL</span>
-        <span class="match-clock-badge" id="match-clock">前半 00:00</span>
+        <span class="team-abbr away">CPU</span>
+        <span class="match-clock" id="match-clock">1st 00:00</span>
       </div>
-      <div class="match-mode-label" id="active-match-title">フリー戦（10分フルマッチ）</div>
-      <button class="quit-match-btn" onclick="exitMatchToHub()">試合終了（戻る）</button>
+      <div class="match-mode-label" id="hud-mode-title">FREE MATCH</div>
+      <button class="quit-match-btn" onclick="abortMatch()">試合中断</button>
     </div>
 
-    <!-- 2.5D 斜め見下ろしスタジアムキャンバス -->
-    <div class="stadium-wrapper">
-      <canvas id="pitch-canvas" width="1120" height="620"></canvas>
-      <div class="step1-camera-note">
-        📹 Step 1 ビルド：国際規格105m×68mリアル比率・斜め見下ろしカメラ・選手影・極小ネームプレート表示中（Step 2でバーチャルパッド操作を実装します）
+    <!-- メイン2.5Dピッチキャンバス -->
+    <canvas id="match-canvas"></canvas>
+
+    <!-- 画面下部：本家イーフト風バーチャルパッド -->
+    <div class="virtual-pad-layer">
+      <!-- 左下：360度アナログ移動スティック -->
+      <div id="joystick-zone" class="joystick-zone">
+        <div class="joystick-base">
+          <div id="joystick-knob" class="joystick-knob"></div>
+        </div>
+      </div>
+
+      <!-- 右下：状況連動4ボタン（攻撃時・守備時） -->
+      <div class="action-buttons-zone">
+        <div class="shot-gauge-bar"><div id="shot-gauge-fill"></div></div>
+        <div class="pad-diamond">
+          <button id="btn-pad-top" class="v-btn btn-top" data-action="through">スルー</button>
+          <button id="btn-pad-left" class="v-btn btn-left" data-action="shoot">シュート</button>
+          <button id="btn-pad-right" class="v-btn btn-right" data-action="loft">フライ</button>
+          <button id="btn-pad-bottom" class="v-btn btn-bottom" data-action="pass">パス</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ゴール／ハーフタイム／試合終了バナー -->
+    <div id="match-banner-overlay" class="hidden">
+      <div class="banner-box">
+        <div class="banner-title" id="banner-title">GOAL!!</div>
+        <div class="banner-sub" id="banner-sub">決めた選手名</div>
+        <button id="banner-action-btn" class="hidden" onclick="finishMatchAndReturn()">ホーム／モード選択へ戻る</button>
       </div>
     </div>
   </div>
@@ -286,7 +325,7 @@
       <polygon points="45,0 85,140 50,140 75,300 10,120 48,120" fill="#e0f2fe" stroke="#38bdf8" stroke-width="3"/>
     </svg>
 
-    <div class="jackpot-card" id="jackpot-card-box">
+    <div class="jackpot-card">
       <div class="jp-banner" id="jp-rarity">BIGTIME</div>
       <div class="jp-pos-ovr">
         <span id="jp-pos">CF</span>
