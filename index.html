@@ -266,7 +266,10 @@
         <span class="match-clock" id="match-clock">1st 00:00</span>
       </div>
       <div class="match-mode-label" id="hud-mode-title">FREE MATCH</div>
-      <button class="quit-match-btn" onclick="abortMatch()">試合中断</button>
+      <div style="display:flex;gap:8px;pointer-events:auto;">
+        <button id="sound-toggle-btn" class="sound-btn" onclick="toggleMatchSound()">🔊 音ON</button>
+        <button class="quit-match-btn" onclick="abortMatch()">試合中断</button>
+      </div>
     </div>
 
     <canvas id="match-canvas"></canvas>
@@ -289,12 +292,38 @@
       </div>
     </div>
 
+    <!-- ゴール／ハーフタイム（選手交代）／試合終了スタッツバナー -->
     <div id="match-banner-overlay" class="hidden">
       <div class="banner-box">
         <div class="banner-title" id="banner-title">GOAL!!</div>
         <div class="banner-sub" id="banner-sub">決めた選手名</div>
-        <button id="banner-secondhalf-btn" class="hidden" style="background:#38bdf8;color:#082f49;border:none;padding:10px 24px;border-radius:10px;font-weight:900;font-size:14px;cursor:pointer;margin-right:8px;" onclick="startSecondHalf()">▶ 後半キックオフ</button>
-        <button id="banner-action-btn" class="hidden" onclick="finishMatchAndReturn()">ホーム／モード選択へ戻る</button>
+
+        <!-- 試合終了スタッツ表示エリア -->
+        <div id="match-stats-panel" class="match-stats-panel hidden">
+          <div class="stat-row"><span>ボール支配率</span><span id="stat-possession">50% - 50%</span></div>
+          <div class="stat-row"><span>シュート数</span><span id="stat-shots">0 - 0</span></div>
+        </div>
+
+        <!-- ハーフタイム選手交代エリア（Step 9） -->
+        <div id="halftime-sub-panel" class="halftime-sub-panel hidden">
+          <div class="sub-header-info">🔄 選手交代（残り <span id="sub-remain-count">5</span>人）：スタメンとベンチをタップして交代（後半出場でスーパーサブ発動！）</div>
+          <div class="sub-columns">
+            <div class="sub-col">
+              <div class="sub-col-title">ピッチ出場中（スタミナ）</div>
+              <div id="sub-active-list" class="sub-list"></div>
+            </div>
+            <div class="sub-col">
+              <div class="sub-col-title">ベンチ控え（11人）</div>
+              <div id="sub-bench-list" class="sub-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;">
+          <button id="banner-sub-toggle-btn" class="hidden" onclick="toggleHalfTimeSubPanel()">👕 選手交代を開く</button>
+          <button id="banner-secondhalf-btn" class="hidden" onclick="startSecondHalf()">▶ 後半キックオフ</button>
+          <button id="banner-action-btn" class="hidden" onclick="finishMatchAndReturn()">ホーム／モード選択へ戻る</button>
+        </div>
       </div>
     </div>
   </div>
@@ -324,6 +353,7 @@
   </div>
 
   <script src="./home.js"></script>
+  <script src="./sound.js"></script>
   <script src="./ai_brain.js"></script>
   <script src="./match.js"></script>
 </body>
