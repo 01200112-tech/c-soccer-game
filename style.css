@@ -13,18 +13,24 @@ body {
   justify-content: center;
   align-items: center;
   user-select: none;
-  padding: 14px;
+  padding: 12px;
 }
 
+.hidden {
+  display: none !important;
+}
+
+/* =========================================
+   ホーム画面全体のレイアウト
+   ========================================= */
 #home-container {
   width: 100%;
-  max-width: 960px;
+  max-width: 980px;
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
-/* 上部ステータスバー */
 #top-bar {
   display: flex;
   justify-content: space-between;
@@ -104,9 +110,7 @@ body {
   font-size: 10px;
 }
 
-/* =========================================
-   上段：ガチャエリア（紫色ベース）
-   ========================================= */
+/* 上段：紫色のガチャエリア */
 #gacha-section {
   background: linear-gradient(160deg, #3b0764 0%, #581c87 50%, #2e1065 100%);
   border: 2px solid #c084fc;
@@ -213,23 +217,9 @@ body {
   color: #fde047;
 }
 
-.card-visual {
-  font-size: 36px;
-  margin: 4px 0;
-}
-
-.card-title {
-  font-size: 15px;
-  font-weight: 900;
-  color: #ffffff;
-}
-
-.card-sub {
-  font-size: 11px;
-  color: #fde047;
-  font-weight: 700;
-  margin: 3px 0 10px;
-}
+.card-visual { font-size: 34px; margin: 4px 0; }
+.card-title { font-size: 15px; font-weight: 900; color: #ffffff; }
+.card-sub { font-size: 11px; color: #fde047; font-weight: 700; margin: 3px 0 10px; }
 
 .draw-status-btn {
   width: 100%;
@@ -251,9 +241,7 @@ body {
   border: 1px solid #7e22ce;
 }
 
-/* =========================================
-   中段：しあい（水色）・チーム・選手獲得（黒色）
-   ========================================= */
+/* 中段：しあい（水色）・チーム・選手獲得（黒色） */
 #main-menu-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -277,57 +265,45 @@ body {
   filter: brightness(1.08);
 }
 
-/* 試合：背景水色 */
 .menu-card.match-cyan {
   background: linear-gradient(160deg, #38bdf8 0%, #0ea5e9 100%);
   border: 2px solid #bae6fd;
   color: #082f49;
 }
 
-.menu-card.match-cyan .menu-desc {
-  color: #0c4a6e;
-  font-weight: 700;
-}
+.menu-card.match-cyan .menu-desc { color: #0c4a6e; font-weight: 700; }
 
-/* チーム */
 .menu-card.team-dark {
   background: linear-gradient(160deg, #1e293b 0%, #0f172a 100%);
-  border: 2px solid #475569;
+  border: 2px solid #38bdf8;
   color: #ffffff;
 }
 
-.menu-card.team-dark .menu-desc {
-  color: #94a3b8;
-}
+.menu-card.team-dark .menu-desc { color: #94a3b8; }
 
-/* 選手獲得：背景黒色 */
 .menu-card.scout-black {
   background: linear-gradient(160deg, #111111 0%, #000000 100%);
   border: 2px solid #404040;
   color: #ffffff;
 }
 
-.menu-card.scout-black .menu-desc {
-  color: #a3a3a3;
-}
+.menu-card.scout-black .menu-desc { color: #a3a3a3; }
 
 .menu-icon { font-size: 28px; margin-bottom: 4px; }
 .menu-en { font-size: 10px; font-weight: 900; letter-spacing: 2px; opacity: 0.85; }
 .menu-ja { font-size: 20px; font-weight: 900; margin: 2px 0 4px; }
 .menu-desc { font-size: 11px; }
 
-/* =========================================
-   一番下のスペース：通常選手＆獲得結果エリア
-   ========================================= */
+/* 一番下のスペース：通常選手＆獲得結果エリア */
 #result-log-section {
   background: #111827;
   border: 2px solid #334155;
   border-radius: 14px;
-  padding: 12px 16px;
+  padding: 10px 16px;
 }
 
 .result-header {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 800;
   color: #cbd5e1;
   margin-bottom: 8px;
@@ -338,22 +314,18 @@ body {
   gap: 10px;
   overflow-x: auto;
   padding-bottom: 4px;
-  min-height: 62px;
+  min-height: 58px;
   align-items: center;
 }
 
-.empty-msg {
-  color: #64748b;
-  font-size: 13px;
-}
+.empty-msg { color: #64748b; font-size: 13px; }
 
-/* 通常選手カード（下のスペースに並ぶ） */
 .result-chip {
   flex-shrink: 0;
   background: #1e293b;
   border: 1px solid #475569;
   border-radius: 10px;
-  padding: 8px 14px;
+  padding: 7px 12px;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -365,26 +337,10 @@ body {
   border: 2px solid #facc15;
 }
 
-.chip-ovr {
-  font-weight: 900;
-  font-size: 16px;
-  color: #94a3b8;
-}
-
-.result-chip.hit .chip-ovr {
-  color: #facc15;
-}
-
-.chip-name {
-  font-weight: 800;
-  font-size: 13px;
-  color: #f8fafc;
-}
-
-.chip-rarity {
-  font-size: 10px;
-  color: #94a3b8;
-}
+.chip-ovr { font-weight: 900; font-size: 16px; color: #94a3b8; }
+.result-chip.hit .chip-ovr { color: #facc15; }
+.chip-name { font-weight: 800; font-size: 12px; color: #f8fafc; }
+.chip-rarity { font-size: 10px; color: #94a3b8; }
 
 @keyframes popIn {
   from { transform: scale(0.8); opacity: 0; }
@@ -392,7 +348,398 @@ body {
 }
 
 /* =========================================
-   当たり枠専用：背景に雷が落ちる豪華演出
+   画面2：マイチーム（設計図通りのスカッド画面）
+   ========================================= */
+#myteam-screen {
+  width: 100%;
+  max-width: 1060px;
+  background: #0f172a;
+  border: 2px solid #334155;
+  border-radius: 18px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.75);
+}
+
+.myteam-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #1e293b;
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: 1px solid #334155;
+}
+
+.back-home-btn {
+  background: #334155;
+  color: #ffffff;
+  border: 1px solid #64748b;
+  padding: 7px 14px;
+  border-radius: 8px;
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.back-home-btn:hover { background: #475569; }
+
+.myteam-title-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.myteam-badge {
+  background: #0ea5e9;
+  color: #082f49;
+  font-weight: 900;
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.myteam-title-box h2 { font-size: 16px; font-weight: 900; }
+
+.myteam-hint {
+  font-size: 12px;
+  color: #fde047;
+  font-weight: 700;
+}
+
+/* 左右2カラムのメインワークスペース */
+.myteam-workspace {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 14px;
+  height: 580px;
+}
+
+/* 左側カラム：上（ベンチ11人）・下（ベンチ外） */
+.left-panels {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  overflow: hidden;
+}
+
+.side-panel {
+  background: #141e33;
+  border: 2px solid #334155;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 52px;
+  overflow: hidden;
+  transition: flex 0.25s ease;
+}
+
+.side-panel.collapsed {
+  flex: 0 0 52px;
+}
+
+.panel-header {
+  background: #1e293b;
+  padding: 10px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  border-bottom: 1px solid #334155;
+}
+
+.panel-header:hover { background: #263449; }
+
+.panel-tag {
+  font-size: 10px;
+  font-weight: 900;
+  padding: 2px 6px;
+  border-radius: 5px;
+  display: inline-block;
+  margin-bottom: 2px;
+}
+
+.bench-tag { background: #0284c7; color: #fff; }
+.reserve-tag { background: #7e22ce; color: #f3e8ff; }
+
+.panel-header h3 { font-size: 13px; font-weight: 800; }
+
+.panel-body {
+  padding: 8px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.side-panel.collapsed .panel-body {
+  display: none;
+}
+
+/* ベンチ・ベンチ外リストの選手行 */
+.list-player-row {
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 9px;
+  padding: 7px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.list-player-row:hover {
+  border-color: #38bdf8;
+  background: #1e293b;
+}
+
+.list-player-row.selected {
+  border: 2px solid #facc15;
+  background: #422006;
+}
+
+.list-player-row.hit-rarity {
+  border-left: 4px solid #facc15;
+}
+
+.row-pos {
+  background: #334155;
+  color: #f8fafc;
+  font-size: 10px;
+  font-weight: 900;
+  padding: 3px 5px;
+  border-radius: 5px;
+  min-width: 34px;
+  text-align: center;
+}
+
+.row-ovr {
+  font-weight: 900;
+  font-size: 15px;
+  color: #38bdf8;
+  min-width: 28px;
+}
+
+.list-player-row.hit-rarity .row-ovr { color: #facc15; }
+
+.row-info { flex: 1; overflow: hidden; }
+.row-name { font-size: 12px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-rarity { font-size: 10px; color: #94a3b8; }
+
+/* =========================================
+   右側メインエリア：スタートメンバー（ピッチ）
+   ========================================= */
+.pitch-panel {
+  background: #141e33;
+  border: 2px solid #334155;
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pitch-header-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.mode-badge {
+  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-weight: 900;
+}
+
+.mode-badge.off { background: #334155; color: #94a3b8; }
+.mode-badge.on { background: #facc15; color: #111827; animation: pulseBadge 1.2s infinite; }
+
+@keyframes pulseBadge {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+/* リアルなサッカーピッチ */
+.squad-pitch {
+  position: relative;
+  flex: 1;
+  background: repeating-linear-gradient(
+    0deg,
+    #15803d 0px,
+    #15803d 42px,
+    #166534 42px,
+    #166534 84px
+  );
+  border: 3px solid rgba(255, 255, 255, 0.75);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+/* ピッチの白線 */
+.pitch-line {
+  position: absolute;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  pointer-events: none;
+}
+
+.center-line {
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 0;
+}
+
+.center-circle {
+  top: 50%;
+  left: 50%;
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.penalty-top {
+  top: 0;
+  left: 24%;
+  right: 24%;
+  height: 75px;
+  border-top: none;
+}
+
+.penalty-bottom {
+  bottom: 0;
+  left: 24%;
+  right: 24%;
+  height: 75px;
+  border-bottom: none;
+}
+
+/* ピッチ上のスタメン選手カード（11人） */
+.pitch-player-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 78px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 2px solid #38bdf8;
+  border-radius: 10px;
+  padding: 4px 5px;
+  text-align: center;
+  cursor: pointer;
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.65);
+  transition: transform 0.12s, border-color 0.12s;
+  z-index: 10;
+}
+
+.pitch-player-node:hover {
+  transform: translate(-50%, -50%) scale(1.07);
+  z-index: 20;
+}
+
+.pitch-player-node.hit-rarity {
+  border-color: #facc15;
+  background: linear-gradient(180deg, #4c1d95 0%, #0f172a 100%);
+}
+
+.pitch-player-node.selected {
+  border: 3px solid #facc15;
+  box-shadow: 0 0 18px #facc15;
+  transform: translate(-50%, -50%) scale(1.1);
+}
+
+.pitch-player-node.draggable-mode {
+  cursor: grab;
+  border-style: dashed;
+  border-color: #facc15;
+}
+
+.pitch-player-node.draggable-mode:active {
+  cursor: grabbing;
+}
+
+.node-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+.node-pos {
+  background: #0284c7;
+  color: #fff;
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+
+.node-ovr {
+  color: #facc15;
+  font-size: 12px;
+}
+
+.node-icon {
+  font-size: 18px;
+  line-height: 1.1;
+  margin: 1px 0;
+}
+
+.node-name {
+  font-size: 10px;
+  font-weight: 800;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ピッチ左下の十字ボタン（ポジションエディット切替） */
+.pos-edit-btn {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.92);
+  border: 3px solid #38bdf8;
+  color: #38bdf8;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  z-index: 30;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.7);
+  transition: all 0.18s;
+}
+
+.pos-edit-btn:hover {
+  transform: scale(1.08);
+}
+
+.pos-edit-btn.active {
+  background: #facc15;
+  border-color: #ffffff;
+  color: #111827;
+  box-shadow: 0 0 22px rgba(250, 204, 21, 0.9);
+}
+
+.pos-edit-label {
+  font-size: 9px;
+  font-weight: 900;
+  margin-top: -2px;
+}
+
+/* =========================================
+   当たり枠専用：雷演出オーバーレイ
    ========================================= */
 #jackpot-overlay {
   position: fixed;
@@ -405,11 +752,6 @@ body {
   animation: screenShake 0.45s ease-in-out;
 }
 
-#jackpot-overlay.hidden {
-  display: none;
-}
-
-/* 稲妻のフラッシュ閃光 */
 .lightning-flash {
   position: absolute;
   inset: 0;
@@ -419,7 +761,6 @@ body {
   animation: thunderFlash 1.2s ease-out;
 }
 
-/* 落ちる雷（稲妻SVG） */
 .lightning-bolt {
   position: absolute;
   top: 0;
@@ -441,7 +782,7 @@ body {
   border-radius: 22px;
   padding: 24px 20px;
   text-align: center;
-  box-shadow: 0 0 60px rgba(250, 204, 21, 0.75), inset 0 0 30px rgba(250, 204, 21, 0.3);
+  box-shadow: 0 0 60px rgba(250, 204, 21, 0.75);
   animation: cardZoomIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
   cursor: pointer;
 }
@@ -458,41 +799,13 @@ body {
   margin-bottom: 12px;
 }
 
-.jp-pos-ovr {
-  display: flex;
-  justify-content: center;
-  align-items: baseline;
-  gap: 10px;
-  font-weight: 900;
-}
-
+.jp-pos-ovr { display: flex; justify-content: center; align-items: baseline; gap: 10px; font-weight: 900; }
 #jp-pos { font-size: 22px; color: #38bdf8; }
 #jp-ovr { font-size: 52px; color: #facc15; text-shadow: 0 0 20px rgba(250, 204, 21, 0.8); }
-
-.jp-avatar {
-  font-size: 76px;
-  margin: 10px 0;
-  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.8));
-}
-
-.jp-name {
-  font-size: 22px;
-  font-weight: 900;
-  color: #ffffff;
-  margin-bottom: 6px;
-}
-
-.jp-desc {
-  font-size: 13px;
-  color: #e9d5ff;
-  margin-bottom: 18px;
-}
-
-.jp-close-hint {
-  font-size: 12px;
-  color: #facc15;
-  opacity: 0.85;
-}
+.jp-avatar { font-size: 76px; margin: 10px 0; }
+.jp-name { font-size: 22px; font-weight: 900; color: #ffffff; margin-bottom: 6px; }
+.jp-desc { font-size: 13px; color: #e9d5ff; margin-bottom: 18px; }
+.jp-close-hint { font-size: 12px; color: #facc15; opacity: 0.85; }
 
 @keyframes thunderFlash {
   0% { opacity: 0.95; }
@@ -535,7 +848,7 @@ body {
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.25s, transform 0.25s;
-  z-index: 100;
+  z-index: 1000;
 }
 
 #toast-message.show {
