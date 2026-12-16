@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FOOTBALL GAME - HOME</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div id="home-container">
+    <!-- 上部クラブステータス -->
+    <header id="top-bar">
+      <div class="club-info">
+        <div class="emblem">⚽</div>
+        <div>
+          <div class="club-name">MY DREAM CLUB</div>
+          <div class="team-power">TEAM POWER: <span>3,150</span></div>
+        </div>
+      </div>
+
+      <div class="currency-group">
+        <div class="currency-box gp">
+          <span class="label">GP</span>
+          <span>1,250,000</span>
+        </div>
+        <div class="currency-box coin">
+          <span class="label">COIN</span>
+          <span>1,500</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- 上段：紫色のガチャエリア（3つのBOXドロー） -->
+    <section id="gacha-section">
+      <div class="section-header">
+        <span class="badge">BOX DRAW</span>
+        <h2>スペシャルガチャ（各20分に1回ドロー可能）</h2>
+      </div>
+
+      <div class="gacha-grid">
+        <!-- 一番左：250BOX（BIGTIME）ドロー / 1ヶ月に1度変更 -->
+        <div class="gacha-card bigtime" onclick="tryFreeDraw('bigtime')">
+          <div class="card-top-meta">
+            <span class="cycle-tag">1ヶ月に1度更新</span>
+            <span class="box-count" id="box-bigtime">残り 250/250</span>
+          </div>
+          <div class="card-type">250BOX DRAW</div>
+          <div class="card-visual">👑</div>
+          <div class="card-title">BIGTIME ドロー</div>
+          <div class="card-sub">伝説のBIGTIME選手 登場</div>
+          <div class="draw-status-btn ready" id="btn-bigtime">無料ドロー可能！</div>
+        </div>
+
+        <!-- 真ん中：150BOX（EPIC）ドロー / 2週間に1度変更 -->
+        <div class="gacha-card epic" onclick="tryFreeDraw('epic')">
+          <div class="card-top-meta">
+            <span class="cycle-tag">2週間に1度更新</span>
+            <span class="box-count" id="box-epic">残り 150/150</span>
+          </div>
+          <div class="card-type">150BOX DRAW</div>
+          <div class="card-visual">⚡</div>
+          <div class="card-title">EPIC ガチャ</div>
+          <div class="card-sub">厳選エピック選手 収録</div>
+          <div class="draw-status-btn ready" id="btn-epic">無料ドロー可能！</div>
+        </div>
+
+        <!-- 一番右：30BOXドロー / 当たり枠1体 / 1週間に1度変更 -->
+        <div class="gacha-card weekly" onclick="tryFreeDraw('weekly')">
+          <div class="card-top-meta">
+            <span class="cycle-tag">1週間に1度更新</span>
+            <span class="box-count" id="box-weekly">残り 30/30</span>
+          </div>
+          <div class="card-type">30BOX DRAW</div>
+          <div class="card-visual">🎯</div>
+          <div class="card-title">ウィークリー30BOX</div>
+          <div class="card-sub">当たり枠 1体限定！</div>
+          <div class="draw-status-btn ready" id="btn-weekly">無料ドロー可能！</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 下段：しあい（水色）・チーム・選手獲得（黒色） -->
+    <section id="main-menu-grid">
+      <!-- しあい（背景水色） -->
+      <button class="menu-card match-cyan" onclick="selectMenu('しあい（MATCH）モードを選択！')">
+        <div class="menu-icon">🏟️</div>
+        <div class="menu-en">MATCH</div>
+        <div class="menu-ja">しあい</div>
+        <div class="menu-desc">CPU対戦・ランクマッチ</div>
+      </button>
+
+      <!-- チーム -->
+      <button class="menu-card team-dark" onclick="selectMenu('チーム（TEAM）編成画面を選択！')">
+        <div class="menu-icon">👕</div>
+        <div class="menu-en">MY TEAM</div>
+        <div class="menu-ja">チーム</div>
+        <div class="menu-desc">フォーメーション・選手管理</div>
+      </button>
+
+      <!-- 選手獲得（背景黒色） -->
+      <button class="menu-card scout-black" onclick="selectMenu('選手獲得（SCOUT / CONTRACT）画面を選択！')">
+        <div class="menu-icon">🖋️</div>
+        <div class="menu-en">SIGNING</div>
+        <div class="menu-ja">選手獲得</div>
+        <div class="menu-desc">指名契約・スタンダード選手獲得</div>
+      </button>
+    </section>
+
+    <div id="toast-message"></div>
+  </div>
+
+  <script src="./home.js"></script>
+</body>
+</html>
