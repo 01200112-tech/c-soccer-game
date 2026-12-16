@@ -13,7 +13,7 @@ body {
   justify-content: center;
   align-items: center;
   user-select: none;
-  padding: 16px;
+  padding: 14px;
 }
 
 #home-container {
@@ -21,7 +21,7 @@ body {
   max-width: 960px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 14px;
 }
 
 /* 上部ステータスバー */
@@ -32,7 +32,7 @@ body {
   background: #141b2d;
   border: 1px solid #2a3655;
   border-radius: 14px;
-  padding: 10px 20px;
+  padding: 8px 18px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
 }
 
@@ -43,20 +43,20 @@ body {
 }
 
 .emblem {
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
   background: #1e293b;
   border: 2px solid #38bdf8;
   border-radius: 50%;
   display: flex;
   justify-content: center;
   align-items: center;
-  font-size: 20px;
+  font-size: 18px;
 }
 
 .club-name {
   font-weight: 900;
-  font-size: 16px;
+  font-size: 15px;
   letter-spacing: 1px;
 }
 
@@ -73,19 +73,19 @@ body {
 
 .currency-group {
   display: flex;
-  gap: 12px;
+  gap: 10px;
 }
 
 .currency-box {
   background: #090d16;
   border: 1px solid #334155;
   border-radius: 20px;
-  padding: 6px 16px;
+  padding: 5px 14px;
   display: flex;
   align-items: center;
   gap: 8px;
   font-weight: 800;
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .currency-box.gp .label {
@@ -93,7 +93,7 @@ body {
   color: #fff;
   padding: 2px 6px;
   border-radius: 6px;
-  font-size: 11px;
+  font-size: 10px;
 }
 
 .currency-box.coin .label {
@@ -101,7 +101,7 @@ body {
   color: #111;
   padding: 2px 6px;
   border-radius: 6px;
-  font-size: 11px;
+  font-size: 10px;
 }
 
 /* =========================================
@@ -110,8 +110,8 @@ body {
 #gacha-section {
   background: linear-gradient(160deg, #3b0764 0%, #581c87 50%, #2e1065 100%);
   border: 2px solid #c084fc;
-  border-radius: 20px;
-  padding: 16px 20px 20px;
+  border-radius: 18px;
+  padding: 14px 18px 16px;
   box-shadow: 0 10px 30px rgba(88, 28, 135, 0.55);
 }
 
@@ -119,7 +119,7 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .section-header .badge {
@@ -129,45 +129,53 @@ body {
   font-weight: 900;
   padding: 3px 10px;
   border-radius: 6px;
-  letter-spacing: 1px;
 }
 
 .section-header h2 {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 800;
   color: #f3e8ff;
+  flex: 1;
+}
+
+.debug-reset-btn {
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid #d8b4fe;
+  color: #f3e8ff;
+  font-size: 11px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.debug-reset-btn:hover {
+  background: rgba(255, 255, 255, 0.3);
 }
 
 .gacha-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
+  gap: 14px;
 }
 
 .gacha-card {
-  background: rgba(24, 9, 46, 0.78);
+  background: rgba(24, 9, 46, 0.82);
   border: 2px solid #a855f7;
-  border-radius: 16px;
-  padding: 14px;
+  border-radius: 14px;
+  padding: 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
   cursor: pointer;
-  transition: transform 0.16s, box-shadow 0.16s, border-color 0.16s;
+  transition: transform 0.16s, border-color 0.16s;
 }
 
 .gacha-card:hover {
-  transform: translateY(-4px);
+  transform: translateY(-3px);
   border-color: #f0abfc;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6);
 }
 
-.gacha-card:active {
-  transform: scale(0.98);
-}
-
-/* BIGTIME枠のゴールドアクセント */
 .gacha-card.bigtime {
   border-color: #facc15;
   background: linear-gradient(180deg, rgba(88, 28, 135, 0.9), rgba(24, 9, 46, 0.95));
@@ -177,15 +185,14 @@ body {
   width: 100%;
   display: flex;
   justify-content: space-between;
-  align-items: center;
   font-size: 10px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .cycle-tag {
   background: #6b21a8;
   color: #f3e8ff;
-  padding: 2px 7px;
+  padding: 2px 6px;
   border-radius: 6px;
   font-weight: 700;
 }
@@ -196,7 +203,7 @@ body {
 }
 
 .card-type {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 900;
   color: #d8b4fe;
   letter-spacing: 1px;
@@ -207,30 +214,29 @@ body {
 }
 
 .card-visual {
-  font-size: 42px;
-  margin: 6px 0;
+  font-size: 36px;
+  margin: 4px 0;
 }
 
 .card-title {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 900;
   color: #ffffff;
-  margin-bottom: 3px;
 }
 
 .card-sub {
-  font-size: 12px;
-  color: #d8b4fe;
-  margin-bottom: 12px;
+  font-size: 11px;
+  color: #fde047;
+  font-weight: 700;
+  margin: 3px 0 10px;
 }
 
 .draw-status-btn {
   width: 100%;
-  padding: 8px 0;
-  border-radius: 10px;
+  padding: 7px 0;
+  border-radius: 9px;
   font-weight: 900;
-  font-size: 13px;
-  transition: background 0.2s;
+  font-size: 12px;
 }
 
 .draw-status-btn.ready {
@@ -246,33 +252,29 @@ body {
 }
 
 /* =========================================
-   下段：しあい（水色）・チーム・選手獲得（黒色）
+   中段：しあい（水色）・チーム・選手獲得（黒色）
    ========================================= */
 #main-menu-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
+  gap: 14px;
 }
 
 .menu-card {
-  border-radius: 18px;
-  padding: 20px 16px;
+  border-radius: 16px;
+  padding: 14px 12px;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  transition: transform 0.15s, filter 0.15s, box-shadow 0.15s;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+  transition: transform 0.15s, filter 0.15s;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
 }
 
 .menu-card:hover {
-  transform: translateY(-4px);
+  transform: translateY(-3px);
   filter: brightness(1.08);
-}
-
-.menu-card:active {
-  transform: translateY(1px) scale(0.98);
 }
 
 /* 試合：背景水色 */
@@ -309,45 +311,231 @@ body {
   color: #a3a3a3;
 }
 
-.menu-icon {
-  font-size: 34px;
+.menu-icon { font-size: 28px; margin-bottom: 4px; }
+.menu-en { font-size: 10px; font-weight: 900; letter-spacing: 2px; opacity: 0.85; }
+.menu-ja { font-size: 20px; font-weight: 900; margin: 2px 0 4px; }
+.menu-desc { font-size: 11px; }
+
+/* =========================================
+   一番下のスペース：通常選手＆獲得結果エリア
+   ========================================= */
+#result-log-section {
+  background: #111827;
+  border: 2px solid #334155;
+  border-radius: 14px;
+  padding: 12px 16px;
+}
+
+.result-header {
+  font-size: 13px;
+  font-weight: 800;
+  color: #cbd5e1;
+  margin-bottom: 8px;
+}
+
+.result-list {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  min-height: 62px;
+  align-items: center;
+}
+
+.empty-msg {
+  color: #64748b;
+  font-size: 13px;
+}
+
+/* 通常選手カード（下のスペースに並ぶ） */
+.result-chip {
+  flex-shrink: 0;
+  background: #1e293b;
+  border: 1px solid #475569;
+  border-radius: 10px;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  animation: popIn 0.25s ease-out;
+}
+
+.result-chip.hit {
+  background: linear-gradient(135deg, #4c1d95, #1e1b4b);
+  border: 2px solid #facc15;
+}
+
+.chip-ovr {
+  font-weight: 900;
+  font-size: 16px;
+  color: #94a3b8;
+}
+
+.result-chip.hit .chip-ovr {
+  color: #facc15;
+}
+
+.chip-name {
+  font-weight: 800;
+  font-size: 13px;
+  color: #f8fafc;
+}
+
+.chip-rarity {
+  font-size: 10px;
+  color: #94a3b8;
+}
+
+@keyframes popIn {
+  from { transform: scale(0.8); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+/* =========================================
+   当たり枠専用：背景に雷が落ちる豪華演出
+   ========================================= */
+#jackpot-overlay {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle, #1e1b4b 0%, #020617 85%);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 999;
+  animation: screenShake 0.45s ease-in-out;
+}
+
+#jackpot-overlay.hidden {
+  display: none;
+}
+
+/* 稲妻のフラッシュ閃光 */
+.lightning-flash {
+  position: absolute;
+  inset: 0;
+  background: #ffffff;
+  opacity: 0;
+  pointer-events: none;
+  animation: thunderFlash 1.2s ease-out;
+}
+
+/* 落ちる雷（稲妻SVG） */
+.lightning-bolt {
+  position: absolute;
+  top: 0;
+  width: 140px;
+  height: 75vh;
+  filter: drop-shadow(0 0 25px #facc15) drop-shadow(0 0 50px #38bdf8);
+  pointer-events: none;
+  animation: boltStrike 0.8s ease-out infinite alternate;
+}
+
+.bolt-left { left: 14%; }
+.bolt-right { right: 14%; animation-delay: 0.2s; }
+
+.jackpot-card {
+  position: relative;
+  width: 310px;
+  background: linear-gradient(160deg, #581c87 0%, #1e1b4b 50%, #0f172a 100%);
+  border: 4px solid #facc15;
+  border-radius: 22px;
+  padding: 24px 20px;
+  text-align: center;
+  box-shadow: 0 0 60px rgba(250, 204, 21, 0.75), inset 0 0 30px rgba(250, 204, 21, 0.3);
+  animation: cardZoomIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  cursor: pointer;
+}
+
+.jp-banner {
+  display: inline-block;
+  background: linear-gradient(90deg, #facc15, #f59e0b);
+  color: #111827;
+  font-weight: 900;
+  font-size: 14px;
+  padding: 4px 16px;
+  border-radius: 20px;
+  letter-spacing: 2px;
+  margin-bottom: 12px;
+}
+
+.jp-pos-ovr {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 10px;
+  font-weight: 900;
+}
+
+#jp-pos { font-size: 22px; color: #38bdf8; }
+#jp-ovr { font-size: 52px; color: #facc15; text-shadow: 0 0 20px rgba(250, 204, 21, 0.8); }
+
+.jp-avatar {
+  font-size: 76px;
+  margin: 10px 0;
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.8));
+}
+
+.jp-name {
+  font-size: 22px;
+  font-weight: 900;
+  color: #ffffff;
   margin-bottom: 6px;
 }
 
-.menu-en {
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 2px;
+.jp-desc {
+  font-size: 13px;
+  color: #e9d5ff;
+  margin-bottom: 18px;
+}
+
+.jp-close-hint {
+  font-size: 12px;
+  color: #facc15;
   opacity: 0.85;
 }
 
-.menu-ja {
-  font-size: 24px;
-  font-weight: 900;
-  margin: 2px 0 6px;
+@keyframes thunderFlash {
+  0% { opacity: 0.95; }
+  15% { opacity: 0.1; }
+  30% { opacity: 0.85; }
+  100% { opacity: 0; }
 }
 
-.menu-desc {
-  font-size: 12px;
+@keyframes boltStrike {
+  0% { opacity: 1; transform: scaleY(1); }
+  100% { opacity: 0.45; transform: scaleY(1.04); }
+}
+
+@keyframes screenShake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-10px, 6px); }
+  40% { transform: translate(10px, -6px); }
+  60% { transform: translate(-8px, -4px); }
+  80% { transform: translate(8px, 4px); }
+}
+
+@keyframes cardZoomIn {
+  from { transform: scale(0.3); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
 }
 
 /* トースト通知 */
 #toast-message {
   position: fixed;
-  bottom: 24px;
+  bottom: 20px;
   left: 50%;
   transform: translateX(-50%) translateY(20px);
   background: #0f172a;
   border: 2px solid #38bdf8;
   color: #ffffff;
-  padding: 12px 28px;
+  padding: 10px 24px;
   border-radius: 30px;
   font-weight: 800;
-  font-size: 14px;
+  font-size: 13px;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.25s, transform 0.25s;
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.85);
+  z-index: 100;
 }
 
 #toast-message.show {
