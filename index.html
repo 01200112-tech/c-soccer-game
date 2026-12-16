@@ -3,10 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>FOOTBALL GAME - HOME & GACHA</title>
+  <title>FOOTBALL GAME - HOME & MY TEAM</title>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
+  <!-- =========================================
+       画面1：ホーム画面（ガチャ・メインメニュー）
+       ========================================= -->
   <div id="home-container">
     <!-- 上部クラブステータス -->
     <header id="top-bar">
@@ -14,7 +17,7 @@
         <div class="emblem">⚽</div>
         <div>
           <div class="club-name">MY DREAM CLUB</div>
-          <div class="team-power">獲得選手数: <span id="owned-count">0</span> 人</div>
+          <div class="team-power">チーム総合力: <span id="team-strength">1850</span> ｜ 総選手数: <span id="owned-count">22</span> 人</div>
         </div>
       </div>
 
@@ -48,7 +51,7 @@
           <div class="card-type">250BOX DRAW</div>
           <div class="card-visual">👑</div>
           <div class="card-title">BIGTIME ドロー</div>
-          <div class="card-sub" id="hits-bigtime">当たりBIGTIME: 残り 3/3体</div>
+          <div class="card-sub" id="hits-bigtime">当たり枠: 残り 3/3体</div>
           <div class="draw-status-btn ready" id="btn-bigtime">無料ドロー可能！</div>
         </div>
 
@@ -61,7 +64,7 @@
           <div class="card-type">150BOX DRAW</div>
           <div class="card-visual">⚡</div>
           <div class="card-title">EPIC ガチャ</div>
-          <div class="card-sub" id="hits-epic">当たりEPIC: 残り 3/3体</div>
+          <div class="card-sub" id="hits-epic">当たり枠: 残り 3/3体</div>
           <div class="draw-status-btn ready" id="btn-epic">無料ドロー可能！</div>
         </div>
 
@@ -80,23 +83,23 @@
       </div>
     </section>
 
-    <!-- 下段：しあい（水色）・チーム・選手獲得（黒色） -->
+    <!-- 中段：しあい（水色）・チーム・選手獲得（黒色） -->
     <section id="main-menu-grid">
-      <button class="menu-card match-cyan" onclick="selectMenu('しあい（MATCH）モードを選択！')">
+      <button class="menu-card match-cyan" onclick="selectMenu('しあい（MATCH）モードは次回の作戦で超本格実装します！')">
         <div class="menu-icon">🏟️</div>
         <div class="menu-en">MATCH</div>
         <div class="menu-ja">しあい</div>
         <div class="menu-desc">CPU対戦・ランクマッチ</div>
       </button>
 
-      <button class="menu-card team-dark" onclick="selectMenu('チーム（TEAM）編成画面を選択！')">
+      <button class="menu-card team-dark" onclick="openMyTeam()">
         <div class="menu-icon">👕</div>
         <div class="menu-en">MY TEAM</div>
         <div class="menu-ja">チーム</div>
-        <div class="menu-desc">フォーメーション・選手管理</div>
+        <div class="menu-desc">フォーメーション・選手交代</div>
       </button>
 
-      <button class="menu-card scout-black" onclick="selectMenu('選手獲得（SCOUT / CONTRACT）画面を選択！')">
+      <button class="menu-card scout-black" onclick="selectMenu('選手獲得（SIGNING）画面は準備中です！')">
         <div class="menu-icon">🖋️</div>
         <div class="menu-en">SIGNING</div>
         <div class="menu-ja">選手獲得</div>
@@ -107,20 +110,100 @@
     <!-- 一番下のスペース：通常選手＆獲得結果表示エリア -->
     <section id="result-log-section">
       <div class="result-header">
-        <span>📋 ガチャ獲得結果（通常選手はここに表示されます）</span>
+        <span>📋 ガチャ獲得結果（獲得した選手は自動でマイチームの「ベンチ外」に入ります）</span>
       </div>
       <div id="result-list" class="result-list">
         <div class="empty-msg">上のガチャカードをクリックして選手を獲得しよう！</div>
       </div>
     </section>
-
-    <div id="toast-message"></div>
   </div>
+
+  <!-- =========================================
+       画面2：マイチーム（ゲームプラン・スカッド編成）
+       ========================================= -->
+  <div id="myteam-screen" class="hidden">
+    <header class="myteam-topbar">
+      <button class="back-home-btn" onclick="closeMyTeam()">◀ ホームへ戻る</button>
+      <div class="myteam-title-box">
+        <span class="myteam-badge">GAME PLAN</span>
+        <h2>マイチーム編成（スタメン11人 / ベンチ11人）</h2>
+      </div>
+      <div class="myteam-hint" id="swap-guide-text">💡 選手を2人タップすると入れ替えられます</div>
+    </header>
+
+    <div class="myteam-workspace">
+      <!-- 左側カラム：上段（ベンチ11人）・下段（ベンチ外メンバー） -->
+      <div class="left-panels">
+        <!-- 左上：ここを押すとベンチメンバー一覧が出るよ -->
+        <div class="side-panel" id="panel-bench">
+          <div class="panel-header" onclick="toggleLeftPanel('bench')">
+            <div>
+              <span class="panel-tag bench-tag">BENCH (11)</span>
+              <h3>ベンチメンバー一覧</h3>
+            </div>
+            <span class="panel-toggle-icon" id="icon-bench">▼</span>
+          </div>
+          <div class="panel-body" id="bench-list-container">
+            <!-- JSでベンチ11人を生成 -->
+          </div>
+        </div>
+
+        <!-- 左下：ここを押すとベンチ外メンバーがでるよ -->
+        <div class="side-panel" id="panel-reserve">
+          <div class="panel-header" onclick="toggleLeftPanel('reserve')">
+            <div>
+              <span class="panel-tag reserve-tag">RESERVES</span>
+              <h3>ベンチ外メンバー (<span id="reserve-count">0</span>人)</h3>
+            </div>
+            <span class="panel-toggle-icon" id="icon-reserve">▼</span>
+          </div>
+          <div class="panel-body" id="reserve-list-container">
+            <!-- JSでベンチ外（ガチャ獲得選手など）を生成 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 右側メインエリア：スタートメンバー11人＆ポジションエディット -->
+      <div class="pitch-panel">
+        <div class="pitch-header-info">
+          <span>🏟️ スタートメンバー（11人）</span>
+          <span id="edit-mode-status" class="mode-badge off">ポジションエディット: OFF</span>
+        </div>
+
+        <div id="squad-pitch" class="squad-pitch">
+          <!-- ピッチの白線デザイン -->
+          <div class="pitch-line center-line"></div>
+          <div class="pitch-line center-circle"></div>
+          <div class="pitch-line penalty-top"></div>
+          <div class="pitch-line penalty-bottom"></div>
+
+          <!-- スタートメンバー11人がここに配置される -->
+          <div id="starters-layer"></div>
+
+          <!-- ピッチ左下：十字ボタン（ポジションエディット切替） -->
+          <button id="pos-edit-btn" class="pos-edit-btn" onclick="togglePositionEdit()" title="ここを押すとポジションエディットができるよ">
+            <svg viewBox="0 0 60 60" width="34" height="34">
+              <!-- 十字矢印アイコン -->
+              <line x1="30" y1="8" x2="30" y2="52" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+              <line x1="8" y1="30" x2="52" y2="30" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+              <polyline points="22,16 30,8 38,16" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+              <polyline points="22,44 30,52 38,44" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+              <polyline points="16,22 8,30 16,38" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+              <polyline points="44,22 52,30 44,38" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span class="pos-edit-label">POS配置</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast-message"></div>
 
   <!-- 当たり枠専用：背景に雷が落ちる豪華演出オーバーレイ -->
   <div id="jackpot-overlay" class="hidden" onclick="closeJackpot()">
     <div class="lightning-flash"></div>
-    <!-- SVGで描くリアルな稲妻（雷） -->
     <svg class="lightning-bolt bolt-left" viewBox="0 0 100 300">
       <polygon points="55,0 15,130 48,130 20,300 90,115 52,115" fill="#fef08a" stroke="#facc15" stroke-width="3"/>
     </svg>
