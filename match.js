@@ -1,6 +1,6 @@
 // =========================================================
 // 本家イーフト比率（105m × 68m）2.5D斜め見下ろし試合エンジン
-// TacticalAI（レジェンドAI）完全連携版
+// 全10ステップ完全統合版（最強AI + ハーフタイム交代 + スタジアム音響 + スタッツ）
 // =========================================================
 
 const canvas = document.getElementById('match-canvas');
@@ -25,7 +25,13 @@ let matchState = {
   cameraY: PITCH_H / 2,
   netShakeLeft: 0,
   netShakeRight: 0,
-  lastTouchTeam: 'home'
+  lastTouchTeam: 'home',
+  // Step 9 & 10 用データ
+  subsRemaining: 5,
+  homePossessionTime: 0,
+  awayPossessionTime: 0,
+  homeShots: 0,
+  awayShots: 0
 };
 
 let ball = {
@@ -43,7 +49,12 @@ let ball = {
 
 let homePlayers = [];
 let awayPlayers = [];
+let matchBenchPlayers = [];
 let controlledPlayer = null;
+
+// ハーフタイム交代選択用
+let selectedActiveSubIdx = null;
+let selectedBenchSubIdx = null;
 
 let joyVec = { x: 0, y: 0 };
 let shotCharge = 0;
@@ -53,7 +64,6 @@ let isMatchupActive = false;
 function worldToScreen(wx, wy, wz = 0) {
   const cw = canvas.width;
   const ch = canvas.height;
-
   const relX = wx - matchState.cameraX;
   const relY = wy - matchState.cameraY;
 
@@ -63,7 +73,6 @@ function worldToScreen(wx, wy, wz = 0) {
 
   const sx = cw / 2 + relX * scaleX;
   const sy = ch / 2 + relY * scaleY - wz * (ch / 42);
-
   return { x: sx, y: sy, scale: depthFactor };
 }
 
@@ -89,11 +98,20 @@ function startMatch(modeType, config) {
     cameraY: PITCH_H / 2,
     netShakeLeft: 0,
     netShakeRight: 0,
-    lastTouchTeam: 'home'
+    lastTouchTeam: 'home',
+    subsRemaining: 5,
+    homePossessionTime: 0,
+    awayPossessionTime: 0,
+    homeShots: 0,
+    awayShots: 0
   };
+
+  document.getElementById('score-home').textContent = '0';
+  document.getElementById('score-away').textContent = '0';
 
   buildTeamsFromMySquad(config.aiLevel || 1.0);
   resetKickoff('home');
+  StadiumSound.playWhistle(false);
 
   matchActive = true;
   if (matchLoopId) cancelAnimationFrame(matchLoopId);
@@ -132,6 +150,7 @@ function buildTeamsFromMySquad(aiLevel) {
       vx: 0,
       vy: 0,
       stamina: 100,
+      isSuperSub: false,
       speed: 5.4 + (p.ovr - 55) * 0.048,
       kickPower: 19.5 + (p.ovr - 55) * 0.25,
       isMakingRun: false,
@@ -139,6 +158,9 @@ function buildTeamsFromMySquad(aiLevel) {
       gkDiveDirY: 0
     };
   });
+
+  // ベンチメンバー11人を試合用控えリストに複製
+  matchBenchPlayers = squadData.bench.map(p => ({ ...p }));
 
   const cpuFormation = [
     { pos: 'GK', x: 101.5, y: 34 },
@@ -221,17 +243,32 @@ function updateMatch(dt) {
   matchState.netShakeLeft = Math.max(0, matchState.netShakeLeft - dt * 3);
   matchState.netShakeRight = Math.max(0, matchState.netShakeRight - dt * 3);
 
+  // ボール支配率集計
+  if (ball.owner) {
+    if (ball.owner.team === 'home') matchState.homePossessionTime += dt;
+    else matchState.awayPossessionTime += dt;
+  }
+
   matchState.elapsedSec += dt;
   const gameMin = Math.min(90, Math.floor(matchState.elapsedSec));
   document.getElementById('match-clock').textContent =
     `${gameMin < 45 ? '1st' : '2nd'} ${String(gameMin).padStart(2, '0')}:00`;
 
+  // 前半45分 ハーフタイム
   if (gameMin >= 45 && !matchState.halfTimeTriggered) {
     matchState.halfTimeTriggered = true;
     matchState.paused = true;
+    StadiumSound.playWhistle(true);
+
+    selectedActiveSubIdx = null;
+    selectedBenchSubIdx = null;
+    document.getElementById('halftime-sub-panel').classList.add('hidden');
+    document.getElementById('match-stats-panel').classList.add('hidden');
+
     const banner = document.getElementById('match-banner-overlay');
     document.getElementById('banner-title').textContent = `HALF TIME ${matchState.scoreHome} - ${matchState.scoreAway}`;
-    document.getElementById('banner-sub').textContent = '前半終了！一息ついて後半へ挑もう';
+    document.getElementById('banner-sub').textContent = '前半終了！疲れた選手をベンチと交代できます';
+    document.getElementById('banner-sub-toggle-btn').classList.remove('hidden');
     document.getElementById('banner-secondhalf-btn').classList.remove('hidden');
     document.getElementById('banner-action-btn').classList.add('hidden');
     banner.classList.remove('hidden');
@@ -256,20 +293,27 @@ function updateMatch(dt) {
     const mag = Math.hypot(joyVec.x, joyVec.y);
     if (mag > 0.08) {
       const staminaPenalty = controlledPlayer.stamina < 25 ? 0.82 : 1.0;
+      const superSubBonus = controlledPlayer.isSuperSub ? 1.08 : 1.0;
       const modeMult = isMatchupActive ? 0.72 : (ball.owner === controlledPlayer ? 0.93 : 1.02);
-      const spd = controlledPlayer.speed * staminaPenalty * modeMult;
+      const spd = controlledPlayer.speed * staminaPenalty * superSubBonus * modeMult;
       controlledPlayer.vx = (joyVec.x / mag) * spd * Math.min(1, mag);
       controlledPlayer.vy = (joyVec.y / mag) * spd * Math.min(1, mag);
       controlledPlayer.x = Math.max(1, Math.min(PITCH_W - 1, controlledPlayer.x + controlledPlayer.vx * dt));
       controlledPlayer.y = Math.max(1, Math.min(PITCH_H - 1, controlledPlayer.y + controlledPlayer.vy * dt));
-      controlledPlayer.stamina = Math.max(10, controlledPlayer.stamina - dt * 0.45);
+      controlledPlayer.stamina = Math.max(10, controlledPlayer.stamina - dt * 0.65);
     } else {
       controlledPlayer.vx = 0;
       controlledPlayer.vy = 0;
     }
   }
 
-  // 最強TacticalAI頭脳による味方＆相手CPU11人制御
+  // 全選手の緩やかなスタミナ消費
+  homePlayers.forEach(p => {
+    if (p !== controlledPlayer && p.pos !== 'GK') {
+      p.stamina = Math.max(15, p.stamina - dt * 0.35);
+    }
+  });
+
   TacticalAI.updateSmartHomeAI(dt);
   TacticalAI.updateLegendAwayAI(dt, currentMatchConfig.aiLevel || 1.0);
 
@@ -281,10 +325,97 @@ function updateMatch(dt) {
   updatePadLabels();
 }
 
+// =========================================================
+// Step 9: ハーフタイム選手交代＆スーパーサブ発動
+// =========================================================
+function toggleHalfTimeSubPanel() {
+  const panel = document.getElementById('halftime-sub-panel');
+  panel.classList.toggle('hidden');
+  if (!panel.classList.contains('hidden')) {
+    renderHalfTimeSubUI();
+  }
+}
+
+function renderHalfTimeSubUI() {
+  document.getElementById('sub-remain-count').textContent = matchState.subsRemaining;
+
+  document.getElementById('sub-active-list').innerHTML = homePlayers.map((p, idx) => `
+    <div class="sub-item ${selectedActiveSubIdx === idx ? 'selected' : ''}" onclick="selectHalfTimeActive(${idx})">
+      <span><strong>${p.pos}</strong> ${p.name} (OVR ${p.ovr})</span>
+      <span style="color:${p.stamina < 55 ? '#f87171' : '#4ade80'};font-weight:900;">体力 ${Math.round(p.stamina)}%</span>
+    </div>
+  `).join('');
+
+  document.getElementById('sub-bench-list').innerHTML = matchBenchPlayers.map((p, idx) => `
+    <div class="sub-item ${selectedBenchSubIdx === idx ? 'selected' : ''}" onclick="selectHalfTimeBench(${idx})">
+      <span><strong>${p.pos}</strong> ${p.name} (OVR ${p.ovr})</span>
+      <span style="color:#facc15;font-weight:900;">FRESH 100%</span>
+    </div>
+  `).join('');
+}
+
+function selectHalfTimeActive(idx) {
+  selectedActiveSubIdx = idx;
+  tryExecuteHalfTimeSub();
+  renderHalfTimeSubUI();
+}
+
+function selectHalfTimeBench(idx) {
+  selectedBenchSubIdx = idx;
+  tryExecuteHalfTimeSub();
+  renderHalfTimeSubUI();
+}
+
+function tryExecuteHalfTimeSub() {
+  if (selectedActiveSubIdx === null || selectedBenchSubIdx === null) return;
+  if (matchState.subsRemaining <= 0) {
+    showToast('⚠️ 交代枠（5人）を使い切っています！');
+    selectedActiveSubIdx = null;
+    selectedBenchSubIdx = null;
+    return;
+  }
+
+  const outPlayer = homePlayers[selectedActiveSubIdx];
+  const inRaw = matchBenchPlayers[selectedBenchSubIdx];
+
+  // 交代後の選手オブジェクト作成（スーパーサブ効果付与！）
+  const inPlayer = {
+    id: inRaw.id,
+    name: inRaw.name,
+    pos: outPlayer.pos,
+    ovr: inRaw.ovr,
+    team: 'home',
+    baseX: outPlayer.baseX,
+    baseY: outPlayer.baseY,
+    x: outPlayer.baseX,
+    y: outPlayer.baseY,
+    vx: 0,
+    vy: 0,
+    stamina: 100,
+    isSuperSub: true,
+    speed: (5.4 + (inRaw.ovr - 55) * 0.048) * 1.08,
+    kickPower: (19.5 + (inRaw.ovr - 55) * 0.25) * 1.08,
+    isMakingRun: false,
+    gkDiveTimer: 0,
+    gkDiveDirY: 0
+  };
+
+  homePlayers[selectedActiveSubIdx] = inPlayer;
+  matchBenchPlayers.splice(selectedBenchSubIdx, 1);
+  matchState.subsRemaining--;
+  selectedActiveSubIdx = null;
+  selectedBenchSubIdx = null;
+
+  showToast(`🔄 IN: ${inPlayer.name}（スーパーサブ発動！能力UP）`);
+}
+
 function startSecondHalf() {
   document.getElementById('match-banner-overlay').classList.add('hidden');
   document.getElementById('banner-secondhalf-btn').classList.add('hidden');
+  document.getElementById('banner-sub-toggle-btn').classList.add('hidden');
+  document.getElementById('halftime-sub-panel').classList.add('hidden');
   resetKickoff('away');
+  StadiumSound.playWhistle(false);
   matchState.paused = false;
 }
 
@@ -330,7 +461,6 @@ function updateBallPhysics(dt) {
 
     const opponents = ball.owner.team === 'home' ? awayPlayers : homePlayers;
     opponents.forEach(opp => {
-      // フェイント中は抜きやすくなる
       if (ball.owner && ball.owner.feintTimer > 0) return;
       const stealChance = (opp.team === 'home' && isMatchupActive) ? 0.2 : 0.085;
       if (Math.hypot(opp.x - ball.x, opp.y - ball.y) < 1.2 && Math.random() < stealChance) {
@@ -373,6 +503,7 @@ function updateBallPhysics(dt) {
       ball.x = PITCH_W - 0.5;
       ball.vx *= -0.65;
       ball.vy += (Math.random() - 0.5) * 10;
+      StadiumSound.playPostHit();
       showToast('💥 POST!! 惜しくもポスト直撃！');
       return;
     }
@@ -389,6 +520,7 @@ function updateBallPhysics(dt) {
     if (Math.abs(ball.y - goalTop) < 0.45 || Math.abs(ball.y - goalBottom) < 0.45) {
       ball.x = 0.5;
       ball.vx *= -0.65;
+      StadiumSound.playPostHit();
       showToast('💥 POST!! 危ない！ポストに救われた！');
       return;
     }
@@ -415,6 +547,7 @@ function updateBallPhysics(dt) {
           ball.vx *= -0.35;
           ball.vy += (Math.random() - 0.5) * 14;
           ball.isImpact = false;
+          StadiumSound.playKick(false);
           showToast('🧤 SUPER SAVE!! GKが弾き出した！');
           return;
         }
@@ -431,6 +564,7 @@ function updateBallPhysics(dt) {
 }
 
 function triggerThrowIn(tx, ty) {
+  StadiumSound.playWhistle(false);
   const throwTeam = matchState.lastTouchTeam === 'home' ? 'away' : 'home';
   const list = throwTeam === 'home' ? homePlayers : awayPlayers;
   const thrower = getClosestPlayer(list.filter(p => p.pos !== 'GK'), tx, ty);
@@ -438,15 +572,14 @@ function triggerThrowIn(tx, ty) {
   thrower.y = ty;
   ball.x = thrower.x;
   ball.y = thrower.y;
-  ball.z = 0;
-  ball.vx = 0;
-  ball.vy = 0;
+  ball.z = 0; ball.vx = 0; ball.vy = 0;
   ball.owner = thrower;
   if (throwTeam === 'home') controlledPlayer = thrower;
   showToast(`🚩 THROW IN（${throwTeam === 'home' ? 'MYC' : 'CPU'}ボール）`);
 }
 
 function triggerEndlineSetPiece(side) {
+  StadiumSound.playWhistle(false);
   if (side === 'right') {
     if (matchState.lastTouchTeam === 'home') {
       const gk = awayPlayers.find(p => p.pos === 'GK');
@@ -488,6 +621,14 @@ function kickBallToward(kicker, tx, ty, speed, loftVz = 0, spinY = 0, isImpact =
   ball.spinY = spinY;
   ball.isImpact = isImpact;
   matchState.lastTouchTeam = kicker.team;
+
+  // シュート数カウント
+  if ((kicker.team === 'home' && tx > PITCH_W - 5) || (kicker.team === 'away' && tx < 5)) {
+    if (kicker.team === 'home') matchState.homeShots++;
+    else matchState.awayShots++;
+  }
+
+  StadiumSound.playKick(isImpact);
 }
 
 function executePadAction(actionType) {
@@ -515,6 +656,7 @@ function executePadAction(actionType) {
 
       const offsideLine = getOffsideLineX('away');
       if (bestTarget && bestTarget.x > PITCH_W / 2 && bestTarget.x > offsideLine + 0.6 && bestTarget.x > passer.x + 1) {
+        StadiumSound.playWhistle(false);
         showToast('🚩 OFFSIDE!! 抜け出しが早すぎた！');
         const def = getClosestPlayer(awayPlayers.filter(p => p.pos !== 'GK'), bestTarget.x, bestTarget.y);
         def.x = bestTarget.x; def.y = bestTarget.y;
@@ -552,6 +694,8 @@ function updatePadLabels() {
 
 function handleGoal(scoringTeam) {
   matchState.paused = true;
+  StadiumSound.playGoalCheer();
+
   if (scoringTeam === 'home') matchState.scoreHome++;
   else matchState.scoreAway++;
 
@@ -562,6 +706,9 @@ function handleGoal(scoringTeam) {
   document.getElementById('banner-title').textContent = 'GOAL!!';
   document.getElementById('banner-sub').textContent =
     scoringTeam === 'home' ? 'MY DREAM CLUB 鮮烈ゴール！' : 'CPU レジェンドAIの鮮やかな崩し！';
+  document.getElementById('match-stats-panel').classList.add('hidden');
+  document.getElementById('halftime-sub-panel').classList.add('hidden');
+  document.getElementById('banner-sub-toggle-btn').classList.add('hidden');
   document.getElementById('banner-secondhalf-btn').classList.add('hidden');
   document.getElementById('banner-action-btn').classList.add('hidden');
   banner.classList.remove('hidden');
@@ -575,6 +722,8 @@ function handleGoal(scoringTeam) {
 
 function endMatch() {
   matchState.paused = true;
+  StadiumSound.playWhistle(true);
+
   const won = matchState.scoreHome > matchState.scoreAway;
   const draw = matchState.scoreHome === matchState.scoreAway;
   let rewardMsg = '試合終了！';
@@ -582,20 +731,23 @@ function endMatch() {
   if (currentMatchConfig.modeType === 'league') {
     if (won) {
       leagueState.wins++;
+      userWallet.gp += 15000;
       if (leagueState.wins >= 3 && leagueState.division > 1) {
         leagueState.division--;
         leagueState.wins = 0;
         userWallet.gp += 50000;
-        rewardMsg = `🎉 昇格決定！DIVISION ${leagueState.division} へ！ (+50,000 GP)`;
+        rewardMsg = `🎉 昇格決定！DIVISION ${leagueState.division} へ！ (+65,000 GP)`;
       } else {
-        rewardMsg = `勝利！昇格まであと ${3 - leagueState.wins}勝`;
+        rewardMsg = `勝利！(+15,000 GP) 昇格まであと ${3 - leagueState.wins}勝`;
       }
     } else if (draw) {
       leagueState.draws++;
-      rewardMsg = '引き分け（勝点1獲得）';
+      userWallet.gp += 5000;
+      rewardMsg = '引き分け（勝点1 / +5,000 GP）';
     } else {
       leagueState.losses++;
-      rewardMsg = '敗戦... 次戦勝利を目指そう！';
+      userWallet.gp += 2000;
+      rewardMsg = '敗戦... (+2,000 GP)';
     }
   } else if (currentMatchConfig.modeType === 'event') {
     if (won) {
@@ -603,7 +755,8 @@ function endMatch() {
       if (stage && !stage.cleared) {
         stage.cleared = true;
         userWallet.coin += stage.coinReward;
-        rewardMsg = `🪙 イベント制覇！超希少 +${stage.coinReward} COIN 獲得！`;
+        userWallet.gp += 10000;
+        rewardMsg = `🪙 イベント制覇！超希少 +${stage.coinReward} COIN ＆ +10,000 GP獲得！`;
       }
     } else {
       rewardMsg = 'イベント敗退... 勝利して希少コインを掴み取れ！';
@@ -614,10 +767,21 @@ function endMatch() {
 
   saveState();
 
+  // スタッツ計算
+  const totalPoss = Math.max(0.1, matchState.homePossessionTime + matchState.awayPossessionTime);
+  const homePossPct = Math.round((matchState.homePossessionTime / totalPoss) * 100);
+  const awayPossPct = 100 - homePossPct;
+
+  document.getElementById('stat-possession').textContent = `${homePossPct}% - ${awayPossPct}%`;
+  document.getElementById('stat-shots').textContent = `${matchState.homeShots} - ${matchState.awayShots}`;
+  document.getElementById('match-stats-panel').classList.remove('hidden');
+  document.getElementById('halftime-sub-panel').classList.add('hidden');
+  document.getElementById('banner-sub-toggle-btn').classList.add('hidden');
+  document.getElementById('banner-secondhalf-btn').classList.add('hidden');
+
   const banner = document.getElementById('match-banner-overlay');
   document.getElementById('banner-title').textContent = `FULL TIME ${matchState.scoreHome} - ${matchState.scoreAway}`;
   document.getElementById('banner-sub').textContent = rewardMsg;
-  document.getElementById('banner-secondhalf-btn').classList.add('hidden');
   document.getElementById('banner-action-btn').classList.remove('hidden');
   banner.classList.remove('hidden');
 }
@@ -768,11 +932,18 @@ function drawPlayer25D(p) {
   ctx.arc(foot.x, head.y + bodyH * 0.16, Math.max(2.5, 3.1 * s), 0, Math.PI * 2);
   ctx.fill();
 
+  // 超ちっちゃい選手名＆極細スタミナバー
   if (p.team === 'home') {
     ctx.font = `bold ${Math.max(8, Math.round(9 * s))}px sans-serif`;
     ctx.textAlign = 'center';
     ctx.fillStyle = p === controlledPlayer ? '#fef08a' : 'rgba(255, 255, 255, 0.78)';
     ctx.fillText(p.name, foot.x, foot.y + 10 * s);
+
+    const barW = 20 * s;
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fillRect(foot.x - barW / 2, foot.y + 12 * s, barW, 2);
+    ctx.fillStyle = p.stamina < 30 ? '#ef4444' : '#4ade80';
+    ctx.fillRect(foot.x - barW / 2, foot.y + 12 * s, barW * (p.stamina / 100), 2);
   }
 }
 
