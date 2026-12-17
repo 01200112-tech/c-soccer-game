@@ -1,9 +1,8 @@
 // =========================================================
-// Three.js 本物の3Dサッカー試合エンジン（完全ゼロ再構築版）
-// ・フローティングスティック（左半分どこでも出現）
-// ・アクション最優先（ドリブル即キャンセルでパス/スルー/シュート100%反応）
-// ・本物の3D選手モデル＆芝生＆ゴールネット＆リアルタイム影
-// ・強化ゾーンディフェンス＆プレス/マッチアップ/スライディング
+// Three.js 3Dサッカーエンジン（確定ルール＆最強AI・サポート完全実装版）
+// ・10分試合（前半5分/後半5分）＋ゴールデンゴール（サドンデス）
+// ・ショートカウンター（味方の積極的な裏抜け＆パスサポート）
+// ・最強CPU（攻撃的ハイライン＋1人目プレス＆2人目パスコース遮断）
 // =========================================================
 
 const PITCH_W = 105; // X軸: -52.5 〜 +52.5 (右が敵ゴール)
@@ -12,6 +11,18 @@ const HALF_W = PITCH_W / 2;
 const HALF_H = PITCH_H / 2;
 const GOAL_W = 7.32;
 const GOAL_H = 2.44;
+
+// 確定した試合設定
+const MATCH_SETTINGS = {
+  totalRealSec: 600,       // 10分（前半300秒 / 後半300秒）
+  halfRealSec: 300,
+  passAssistLv: 2,         // Lv.2 セミオート
+  autoCursorChange: true,  // 自動
+  homeStyle: 'short_counter',
+  homeLevel: 'normal',
+  awayLevel: 'attacking',
+  cpuStrength: 'legend'    // 最強
+};
 
 let scene, camera, renderer;
 let ballMesh, ballShadowMesh;
@@ -25,6 +36,7 @@ let matchState = {
   scoreAway: 0,
   elapsedSec: 0,
   halfTimeTriggered: false,
+  isGoldenGoal: false,
   paused: false,
   lastTouchTeam: 'home',
   homePossessionTime: 0,
@@ -34,7 +46,7 @@ let matchState = {
 };
 
 let ball = {
-  x: 0, y: 0.14, z: 0,
+  x: 0, y: 0.32, z: 0,
   vx: 0, vy: 0, vz: 0,
   owner: null,
   lastKicker: null,
@@ -45,7 +57,6 @@ let homePlayers = [];
 let awayPlayers = [];
 let controlledPlayer = null;
 
-// 入力状態（フローティングスティック＋マルチタッチ分離）
 let stickVec = { x: 0, z: 0 };
 let keyState = {};
 let shotCharge = 0;
@@ -74,7 +85,6 @@ function initThreeJS() {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   container.appendChild(renderer.domElement);
 
-  // ナイター照明（環境光＋メイン太陽/照明塔光）
   const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x064e3b, 0.95);
   scene.add(hemiLight);
 
@@ -106,7 +116,6 @@ function onWindowResize() {
 }
 
 function build3DPitchAndGoals() {
-  // 芝生テクスチャをプログラムで高精細生成（ストライプ＋微細ノイズ）
   const texCanvas = document.createElement('canvas');
   texCanvas.width = 1024;
   texCanvas.height = 512;
@@ -118,12 +127,10 @@ function build3DPitchAndGoals() {
     tctx.fillStyle = i % 2 === 0 ? '#15803d' : '#166534';
     tctx.fillRect(i * sw, 0, sw, texCanvas.height);
   }
-  // 白線
   tctx.strokeStyle = 'rgba(255,255,255,0.92)';
   tctx.lineWidth = 4;
   const pad = 28;
   tctx.strokeRect(pad, pad, texCanvas.width - pad * 2, texCanvas.height - pad * 2);
-  // センターライン＆サークル
   tctx.beginPath();
   tctx.moveTo(texCanvas.width / 2, pad);
   tctx.lineTo(texCanvas.width / 2, texCanvas.height - pad);
@@ -131,25 +138,21 @@ function build3DPitchAndGoals() {
   tctx.beginPath();
   tctx.arc(texCanvas.width / 2, texCanvas.height / 2, 68, 0, Math.PI * 2);
   tctx.stroke();
-  // 左右ペナルティエリア
   tctx.strokeRect(pad, texCanvas.height / 2 - 125, 145, 250);
   tctx.strokeRect(texCanvas.width - pad - 145, texCanvas.height / 2 - 125, 145, 250);
 
   const pitchTex = new THREE.CanvasTexture(texCanvas);
   const pitchMat = new THREE.MeshStandardMaterial({ map: pitchTex, roughness: 0.92 });
-  const pitchGeo = new THREE.PlaneGeometry(PITCH_W + 6, PITCH_H + 6);
-  const pitchMesh = new THREE.Mesh(pitchGeo, pitchMat);
+  const pitchMesh = new THREE.Mesh(new THREE.PlaneGeometry(PITCH_W + 6, PITCH_H + 6), pitchMat);
   pitchMesh.rotation.x = -Math.PI / 2;
   pitchMesh.receiveShadow = true;
   scene.add(pitchMesh);
 
-  // スタジアム周囲の観客スタンド（立体壁）
   const standMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.95 });
   const backStand = new THREE.Mesh(new THREE.BoxGeometry(PITCH_W + 24, 10, 8), standMat);
   backStand.position.set(0, 5, -HALF_H - 9);
   scene.add(backStand);
 
-  // 左右3Dゴール
   goalNetLeft = create3DGoal(-HALF_W, 1);
   goalNetRight = create3DGoal(HALF_W, -1);
 }
@@ -169,8 +172,7 @@ function create3DGoal(gx, dirSign) {
   p2.castShadow = true;
   group.add(p2);
 
-  const barGeo = new THREE.CylinderGeometry(0.11, 0.11, GOAL_W + 0.2, 10);
-  const bar = new THREE.Mesh(barGeo, postMat);
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, GOAL_W + 0.2, 10), postMat);
   bar.rotation.x = Math.PI / 2;
   bar.position.set(gx, GOAL_H, 0);
   bar.castShadow = true;
@@ -186,44 +188,41 @@ function create3DGoal(gx, dirSign) {
 }
 
 function build3DBall() {
-  const geo = new THREE.SphereGeometry(0.32, 20, 20);
-  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
-  ballMesh = new THREE.Mesh(geo, mat);
+  ballMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(0.32, 20, 20),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 })
+  );
   ballMesh.castShadow = true;
   scene.add(ballMesh);
 
-  // ボール専用の接地ドロップシャドウ（高さでサイズ縮小）
-  const sGeo = new THREE.CircleGeometry(0.38, 16);
-  const sMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.48 });
-  ballShadowMesh = new THREE.Mesh(sGeo, sMat);
+  ballShadowMesh = new THREE.Mesh(
+    new THREE.CircleGeometry(0.38, 16),
+    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.48 })
+  );
   ballShadowMesh.rotation.x = -Math.PI / 2;
   ballShadowMesh.position.y = 0.02;
   scene.add(ballShadowMesh);
 }
 
 // =========================================================
-// 2. 立体3D選手モデル生成（頭・胴体・手足・操作リング）
+// 2. 立体3D選手モデル生成
 // =========================================================
 function createPlayer3DModel(teamColor, isGk) {
   const group = new THREE.Group();
-
   const bodyMat = new THREE.MeshStandardMaterial({ color: isGk ? 0xeab308 : teamColor, roughness: 0.65 });
   const shortsMat = new THREE.MeshStandardMaterial({ color: isGk ? 0x1e293b : (teamColor === 0x0284c7 ? 0xf8fafc : 0x111827) });
   const skinMat = new THREE.MeshStandardMaterial({ color: 0xfcd34d, roughness: 0.7 });
 
-  // 胴体
   const torso = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.9, 0.42), bodyMat);
   torso.position.y = 1.35;
   torso.castShadow = true;
   group.add(torso);
 
-  // 頭
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), skinMat);
   head.position.y = 2.08;
   head.castShadow = true;
   group.add(head);
 
-  // 左右脚（アニメーション用）
   const legGeo = new THREE.BoxGeometry(0.25, 0.85, 0.25);
   const leftLeg = new THREE.Mesh(legGeo, shortsMat);
   leftLeg.position.set(-0.2, 0.45, 0);
@@ -235,10 +234,10 @@ function createPlayer3DModel(teamColor, isGk) {
   rightLeg.castShadow = true;
   group.add(rightLeg);
 
-  // 操作選手リング
-  const ringGeo = new THREE.RingGeometry(0.65, 0.9, 24);
-  const ringMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide, transparent: true, opacity: 0.9 });
-  const cursorRing = new THREE.Mesh(ringGeo, ringMat);
+  const cursorRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.65, 0.9, 24),
+    new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+  );
   cursorRing.rotation.x = -Math.PI / 2;
   cursorRing.position.y = 0.04;
   cursorRing.visible = false;
@@ -249,27 +248,27 @@ function createPlayer3DModel(teamColor, isGk) {
 }
 
 // =========================================================
-// 3. 試合開始・チーム構築
+// 3. 試合開始・チーム構築（最強CPU・ショートカウンター対応）
 // =========================================================
 function startMatch(modeType, config) {
   currentMatchConfig = { modeType, ...config };
   document.getElementById('match-menu-screen').classList.add('hidden');
   document.getElementById('match-gameplay-screen').classList.remove('hidden');
   document.getElementById('match-banner-overlay').classList.add('hidden');
-  document.getElementById('hud-mode-title').textContent = config.name;
+  document.getElementById('hud-mode-title').textContent = `${config.name}｜10分・ゴールデンゴール`;
 
   initThreeJS();
 
   matchState = {
     scoreHome: 0, scoreAway: 0, elapsedSec: 0,
-    halfTimeTriggered: false, paused: false,
+    halfTimeTriggered: false, isGoldenGoal: false, paused: false,
     lastTouchTeam: 'home', homePossessionTime: 0, awayPossessionTime: 0,
     homeShots: 0, awayShots: 0
   };
   document.getElementById('score-home').textContent = '0';
   document.getElementById('score-away').textContent = '0';
 
-  buildTeams3D(config.aiLevel || 1.0);
+  buildTeams3D();
   resetKickoff('home');
   if (typeof StadiumSound !== 'undefined') StadiumSound.playWhistle(false);
 
@@ -289,9 +288,8 @@ function startMatch(modeType, config) {
   matchLoopId = requestAnimationFrame(loop);
 }
 
-function buildTeams3D(aiLevel) {
+function buildTeams3D() {
   homePlayers = squadData.starters.map((p) => {
-    // マイチーム画面の配置を3Dピッチ（-52.5〜+52.5, -34〜+34）に変換
     const bx = ((100 - p.y) / 100) * (PITCH_W * 0.48) - HALF_W + 4;
     const bz = (p.x / 100) * (PITCH_H - 10) - HALF_H + 5;
     const model = createPlayer3DModel(0x0284c7, p.pos === 'GK');
@@ -299,34 +297,34 @@ function buildTeams3D(aiLevel) {
       name: p.name, pos: p.pos, ovr: p.ovr, team: 'home',
       baseX: bx, baseZ: bz, x: bx, z: bz, vx: 0, vz: 0,
       facingX: 1, facingZ: 0, runCycle: 0, slideTimer: 0, slideVx: 0, slideVz: 0,
-      maxSpeed: 8.6 + (p.ovr - 55) * 0.055,
-      kickPower: 28 + (p.ovr - 55) * 0.28,
+      maxSpeed: 8.8 + (p.ovr - 55) * 0.055,
+      kickPower: 29 + (p.ovr - 55) * 0.28,
       ...model
     };
   });
 
+  // 最強CPU（攻撃的ハイライン仕様）
   const cpuForm = [
     { pos: 'GK', x: HALF_W - 2.5, z: 0 },
-    { pos: 'RB', x: 30, z: -20 }, { pos: 'CB', x: 33, z: -7 }, { pos: 'CB', x: 33, z: 7 }, { pos: 'LB', x: 30, z: 20 },
-    { pos: 'DMF', x: 20, z: 0 }, { pos: 'CMF', x: 14, z: -12 }, { pos: 'CMF', x: 14, z: 12 },
-    { pos: 'RWG', x: 4, z: -18 }, { pos: 'CF', x: 3, z: 0 }, { pos: 'LWG', x: 4, z: 18 }
+    { pos: 'RB', x: 26, z: -20 }, { pos: 'CB', x: 28, z: -7 }, { pos: 'CB', x: 28, z: 7 }, { pos: 'LB', x: 26, z: 20 },
+    { pos: 'DMF', x: 16, z: 0 }, { pos: 'CMF', x: 10, z: -12 }, { pos: 'CMF', x: 10, z: 12 },
+    { pos: 'RWG', x: 2, z: -18 }, { pos: 'CF', x: 1, z: 0 }, { pos: 'LWG', x: 2, z: 18 }
   ];
 
-  const baseOvr = Math.round(74 * aiLevel);
   awayPlayers = cpuForm.map((slot) => {
     const model = createPlayer3DModel(0xdc2626, slot.pos === 'GK');
     return {
-      name: `CPU ${slot.pos}`, pos: slot.pos, ovr: baseOvr, team: 'away',
+      name: `CPU ${slot.pos}`, pos: slot.pos, ovr: 92, team: 'away',
       baseX: slot.x, baseZ: slot.z, x: slot.x, z: slot.z, vx: 0, vz: 0,
       facingX: -1, facingZ: 0, runCycle: 0, slideTimer: 0, slideVx: 0, slideVz: 0,
-      maxSpeed: (8.0 + (baseOvr - 55) * 0.05) * Math.min(1.22, aiLevel),
-      kickPower: 27 * aiLevel,
-      aiCooldown: 0.3,
+      maxSpeed: 9.8,    // 最強スピード
+      kickPower: 34,    // 最強キック力
+      aiCooldown: 0.25,
       ...model
     };
   });
 
-  controlledPlayer = homePlayers.find(p => p.pos !== 'GK') || homePlayers[0];
+  controlledPlayer = homePlayers.find(p => p.pos === 'CF') || homePlayers.find(p => p.pos !== 'GK') || homePlayers[0];
 }
 
 function resetKickoff(kickoffTeam) {
@@ -340,7 +338,7 @@ function resetKickoff(kickoffTeam) {
   });
   awayPlayers.forEach(p => {
     p.x = Math.max(2, p.baseX); p.z = p.baseZ;
-    p.vx = 0; p.vz = 0; p.slideTimer = 0; p.aiCooldown = 0.35;
+    p.vx = 0; p.vz = 0; p.slideTimer = 0; p.aiCooldown = 0.3;
   });
 
   if (kickoffTeam === 'home') {
@@ -356,7 +354,7 @@ function resetKickoff(kickoffTeam) {
 }
 
 // =========================================================
-// 4. メイン更新ループ（滑らか物理＋アクション割り込み）
+// 4. メイン更新ループ（10分時計・ゴールデンゴール・自動カーソル）
 // =========================================================
 function getMoveInput() {
   if (Math.hypot(stickVec.x, stickVec.z) > 0.08) return stickVec;
@@ -378,7 +376,7 @@ function steerPlayer(p, tvx, tvz, dt) {
     p.x = Math.max(-HALF_W + 1, Math.min(HALF_W - 1, p.x + p.vx * dt));
     p.z = Math.max(-HALF_H + 1, Math.min(HALF_H - 1, p.z + p.vz * dt));
 
-    if (Math.hypot(p.x - ball.x, p.z - ball.z) < 2.1 && ball.y < 1.2) {
+    if (Math.hypot(p.x - ball.x, p.z - ball.z) < 2.2 && ball.y < 1.2) {
       if (!ball.owner || ball.owner.team !== p.team) {
         ball.owner = p;
         if (p.team === 'home') { controlledPlayer = p; showToast('💥 ナイススライディング！'); }
@@ -410,33 +408,60 @@ function updateMatch(dt) {
   }
 
   matchState.elapsedSec += dt;
-  const gameMin = Math.min(90, Math.floor(matchState.elapsedSec));
-  document.getElementById('match-clock').textContent = `${gameMin < 45 ? '1st' : '2nd'} ${String(gameMin).padStart(2, '0')}:00`;
 
-  if (gameMin >= 45 && !matchState.halfTimeTriggered) {
-    matchState.halfTimeTriggered = true;
-    matchState.paused = true;
-    if (typeof StadiumSound !== 'undefined') StadiumSound.playWhistle(true);
-    document.getElementById('banner-title').textContent = `HALF TIME ${matchState.scoreHome} - ${matchState.scoreAway}`;
-    document.getElementById('banner-sub').textContent = '前半終了！';
-    document.getElementById('match-stats-panel').classList.add('hidden');
-    document.getElementById('banner-secondhalf-btn').classList.remove('hidden');
-    document.getElementById('banner-action-btn').classList.add('hidden');
-    document.getElementById('match-banner-overlay').classList.remove('hidden');
-    return;
+  // 10分試合の正確な時計表示（前半5分/後半5分 → 90分換算表示）
+  const clockEl = document.getElementById('match-clock');
+  if (matchState.isGoldenGoal) {
+    clockEl.textContent = 'GG（先に1点勝利！）';
+  } else {
+    const gameMin = Math.min(90, Math.floor((matchState.elapsedSec / MATCH_SETTINGS.totalRealSec) * 90));
+    clockEl.textContent = `${gameMin < 45 ? '1st' : '2nd'} ${String(gameMin).padStart(2, '0')}:00`;
+
+    // 前半終了（実時間5分＝300秒）
+    if (matchState.elapsedSec >= MATCH_SETTINGS.halfRealSec && !matchState.halfTimeTriggered) {
+      matchState.halfTimeTriggered = true;
+      matchState.paused = true;
+      if (typeof StadiumSound !== 'undefined') StadiumSound.playWhistle(true);
+      document.getElementById('banner-title').textContent = `HALF TIME ${matchState.scoreHome} - ${matchState.scoreAway}`;
+      document.getElementById('banner-sub').textContent = '前半終了！後半キックオフで勝負を決めろ！';
+      document.getElementById('match-stats-panel').classList.add('hidden');
+      document.getElementById('banner-secondhalf-btn').classList.remove('hidden');
+      document.getElementById('banner-action-btn').classList.add('hidden');
+      document.getElementById('match-banner-overlay').classList.remove('hidden');
+      return;
+    }
+
+    // 後半終了（実時間10分＝600秒）
+    if (matchState.elapsedSec >= MATCH_SETTINGS.totalRealSec) {
+      if (matchState.scoreHome === matchState.scoreAway) {
+        // 引き分け → ゴールデンゴール突入！
+        matchState.isGoldenGoal = true;
+        showToast('⚡ 同点のためゴールデンゴール突入！先に点を取った方が勝ち！');
+      } else {
+        endMatch();
+        return;
+      }
+    }
   }
-  if (gameMin >= 90) { endMatch(); return; }
 
   if (isChargingShot) {
     shotCharge = Math.min(1, shotCharge + dt * 1.65);
     document.getElementById('shot-gauge-fill').style.width = `${shotCharge * 100}%`;
   }
 
-  // 味方がボール保持したら即カーソル自動同期
-  if (ball.owner && ball.owner.team === 'home' && controlledPlayer !== ball.owner) {
-    controlledPlayer = ball.owner;
-    isPressingActive = false;
-    isMatchupActive = false;
+  // 自動カーソルチェンジ
+  if (MATCH_SETTINGS.autoCursorChange) {
+    if (ball.owner && ball.owner.team === 'home' && controlledPlayer !== ball.owner) {
+      controlledPlayer = ball.owner;
+      isPressingActive = false;
+      isMatchupActive = false;
+    } else if (!ball.owner && controlledPlayer) {
+      // ルーズボール時に一番近い味方へ自動切替
+      const closest = getClosestPlayer(homePlayers.filter(p => p.pos !== 'GK'), ball.x, ball.z);
+      if (closest && Math.hypot(closest.x - ball.x, closest.z - ball.z) + 3.5 < Math.hypot(controlledPlayer.x - ball.x, controlledPlayer.z - ball.z)) {
+        controlledPlayer = closest;
+      }
+    }
   }
 
   // 操作選手の移動
@@ -446,7 +471,7 @@ function updateMatch(dt) {
       const dx = ball.x - controlledPlayer.x;
       const dz = ball.z - controlledPlayer.z;
       const d = Math.max(0.1, Math.hypot(dx, dz));
-      steerPlayer(controlledPlayer, (dx / d) * controlledPlayer.maxSpeed * 1.12, (dz / d) * controlledPlayer.maxSpeed * 1.12, dt);
+      steerPlayer(controlledPlayer, (dx / d) * controlledPlayer.maxSpeed * 1.15, (dz / d) * controlledPlayer.maxSpeed * 1.15, dt);
     } else {
       const inp = getMoveInput();
       const mult = (weAreDefending && isMatchupActive) ? 0.85 : 1.0;
@@ -454,14 +479,15 @@ function updateMatch(dt) {
     }
   }
 
-  // 味方・敵AI（強化ゾーンディフェンス搭載）
-  updateTeamAI(homePlayers, awayPlayers, 'home', dt);
-  updateTeamAI(awayPlayers, homePlayers, 'away', dt);
+  // 味方AI（ショートカウンター：積極サポート＆裏抜け）
+  updateHomeSmartAI(dt);
+  // 相手AI（最強・攻撃的：連動プレス＆パスコース遮断）
+  updateAwayLegendAI(dt);
 
   updateBallPhysics3D(dt);
   sync3DModels();
 
-  // ダイナミック3D中継カメラ追従
+  // 普通（ダイナミックワイド）カメラ
   const camTargetX = ball.x * 0.72;
   const camTargetZ = ball.z * 0.55 + 42;
   camera.position.x += (camTargetX - camera.position.x) * 4.5 * dt;
@@ -471,86 +497,145 @@ function updateMatch(dt) {
   updatePadLabels();
 }
 
-function updateTeamAI(team, oppTeam, side, dt) {
-  const isHome = side === 'home';
-  const myGoalX = isHome ? -HALF_W : HALF_W;
-  const enemyGoalX = isHome ? HALF_W : -HALF_W;
-  const weHaveBall = ball.owner && ball.owner.team === side;
-
-  // 守備時にボールに一番近いDFを1人選出（団子サッカー防止）
-  const fieldPlayers = team.filter(p => p.pos !== 'GK' && p !== (isHome ? controlledPlayer : null));
-  let presser = fieldPlayers[0];
-  let bestD = Infinity;
-  fieldPlayers.forEach(p => {
-    const d = Math.hypot(p.x - ball.x, p.z - ball.z);
-    if (d < bestD) { bestD = d; presser = p; }
+function getClosestPlayer(list, x, z) {
+  let best = list[0], bestD = Infinity;
+  list.forEach(p => {
+    const d = Math.hypot(p.x - x, p.z - z);
+    if (d < bestD) { bestD = d; best = p; }
   });
+  return best;
+}
 
-  team.forEach(p => {
-    if (p.aiCooldown > 0) p.aiCooldown -= dt;
-    if (isHome && p === controlledPlayer) return;
+// =========================================================
+// 5. 味方AI（ショートカウンター：必ずパスサポート＆前線へ上がる！）
+// =========================================================
+function updateHomeSmartAI(dt) {
+  const weHaveBall = ball.owner && ball.owner.team === 'home';
+  const carrier = weHaveBall ? ball.owner : null;
 
-    // GK AI
+  homePlayers.forEach(p => {
+    if (p === controlledPlayer) return;
+
+    // GK
     if (p.pos === 'GK') {
       const targetZ = Math.max(-GOAL_W / 2 + 0.6, Math.min(GOAL_W / 2 - 0.6, ball.z));
-      const dx = (myGoalX + (isHome ? 2.2 : -2.2)) - p.x;
-      const dz = targetZ - p.z;
-      const d = Math.hypot(dx, dz);
-      if (d > 0.3) steerPlayer(p, (dx / d) * p.maxSpeed * 0.9, (dz / d) * p.maxSpeed * 0.9, dt);
-      else steerPlayer(p, 0, 0, dt);
+      moveToward(p, -HALF_W + 2.2, targetZ, p.maxSpeed * 0.92, dt);
       return;
     }
 
-    // CPUボール保持時の判断（シュート・パス・ドリブル）
-    if (!isHome && ball.owner === p) {
-      const distToGoal = Math.hypot(p.x - enemyGoalX, p.z);
-      if (distToGoal < 24 && p.aiCooldown <= 0) {
-        const targetZ = (Math.random() - 0.5) * 5.2;
-        kickBallToward(p, enemyGoalX, targetZ, p.kickPower * 1.15, 2.2);
+    if (weHaveBall && carrier) {
+      // 【攻撃時：ショートカウンター発動！】
+      if (['CF', 'ST', 'LWG', 'RWG', 'OMF'].includes(p.pos)) {
+        // 前線は一気に敵ゴール方向へスプリントして裏を狙う！
+        const targetX = Math.min(HALF_W - 6, Math.max(carrier.x + 12, p.baseX + 26));
+        const laneShift = p.pos === 'CF' ? (ball.z * 0.35) : p.baseZ * 0.8;
+        moveToward(p, targetX, laneShift, p.maxSpeed * 1.02, dt);
         return;
       }
-      // 近くに敵が来たら味方へパス
-      const nearDef = oppTeam.find(d => Math.hypot(d.x - p.x, d.z - p.z) < 6.0);
-      if (nearDef && p.aiCooldown <= 0) {
-        const mate = team.find(m => m !== p && m.pos !== 'GK' && m.x < p.x + 2);
-        if (mate) {
-          kickBallToward(p, mate.x - 3, mate.z, 24, 0.2);
-          p.aiCooldown = 0.65;
-          return;
-        }
+
+      if (['CMF', 'DMF', 'LMF', 'RMF'].includes(p.pos)) {
+        // 中盤はボールホルダーの斜め前・斜め後ろに近づいてパスコース（三角形）を作る！
+        const offsetX = p.baseX >= carrier.x ? 9 : -8;
+        const offsetZ = p.baseZ >= carrier.z ? 11 : -11;
+        const supportX = Math.max(-HALF_W + 10, Math.min(HALF_W - 10, carrier.x + offsetX));
+        const supportZ = Math.max(-HALF_H + 5, Math.min(HALF_H - 5, carrier.z + offsetZ));
+        moveToward(p, supportX, supportZ, p.maxSpeed * 0.96, dt);
+        return;
       }
-      const dx = enemyGoalX - p.x;
-      const dz = -p.z * 0.3;
-      const d = Math.max(0.1, Math.hypot(dx, dz));
-      steerPlayer(p, (dx / d) * p.maxSpeed * 0.92, (dz / d) * p.maxSpeed * 0.92, dt);
+
+      // DFラインも攻撃時はしっかり押し上げる（間延び防止）
+      const pushX = Math.min(8, Math.max(p.baseX, carrier.x - 20));
+      moveToward(p, pushX, p.baseZ * 0.85, p.maxSpeed * 0.88, dt);
       return;
     }
 
-    // 守備時の強化ゾーンディフェンス（ゴールとボールの間を必ず塞ぐ！）
-    if (!weHaveBall && p === presser) {
-      const blockX = ball.x * 0.8 + myGoalX * 0.2;
-      const blockZ = ball.z * 0.9;
-      const dx = blockX - p.x;
-      const dz = blockZ - p.z;
-      const d = Math.hypot(dx, dz);
-      if (d > 0.4) steerPlayer(p, (dx / d) * p.maxSpeed * 0.96, (dz / d) * p.maxSpeed * 0.96, dt);
-      else steerPlayer(p, 0, 0, dt);
-      return;
-    }
-
-    // ベースポジション＋ボールスライド連動
-    const tx = p.baseX + ball.x * 0.38;
-    const tz = p.baseZ + ball.z * 0.25;
-    const dx = tx - p.x;
-    const dz = tz - p.z;
-    const d = Math.hypot(dx, dz);
-    if (d > 0.6) steerPlayer(p, (dx / d) * p.maxSpeed * 0.85, (dz / d) * p.maxSpeed * 0.85, dt);
-    else steerPlayer(p, 0, 0, dt);
+    // 守備時：普通（バランス）ライン
+    const defX = Math.max(-HALF_W + 6, p.baseX + ball.x * 0.35);
+    const defZ = p.baseZ + ball.z * 0.25;
+    moveToward(p, defX, defZ, p.maxSpeed * 0.9, dt);
   });
 }
 
 // =========================================================
-// 5. 3Dボール物理＆アクション最優先キック
+// 6. 相手CPU最強AI（攻撃的ハイライン＋1人目プレス＆2人目パスコース遮断）
+// =========================================================
+function updateAwayLegendAI(dt) {
+  const weHaveBall = ball.owner && ball.owner.team === 'home';
+  const fieldAway = awayPlayers.filter(p => p.pos !== 'GK');
+  const sortedByBall = [...fieldAway].sort((a, b) =>
+    Math.hypot(a.x - ball.x, a.z - ball.z) - Math.hypot(b.x - ball.x, b.z - ball.z)
+  );
+  const primaryPresser = sortedByBall[0]; // 1人目：猛ダッシュプレス
+  const secondaryCover = sortedByBall[1]; // 2人目：危険なFWへのパスコース遮断
+
+  awayPlayers.forEach(p => {
+    if (p.aiCooldown > 0) p.aiCooldown -= dt;
+
+    // GK（1対1で飛び出す）
+    if (p.pos === 'GK') {
+      const targetZ = Math.max(-GOAL_W / 2 + 0.6, Math.min(GOAL_W / 2 - 0.6, ball.z));
+      const oneOnOne = ball.owner && ball.owner.team === 'home' && ball.x > 30 && Math.abs(ball.z) < 12;
+      const gkX = oneOnOne ? Math.max(HALF_W - 8, ball.x + 2.5) : HALF_W - 2.2;
+      moveToward(p, gkX, targetZ, p.maxSpeed * 0.96, dt);
+      return;
+    }
+
+    // CPUボール保持時
+    if (ball.owner === p) {
+      const distToGoal = Math.hypot(p.x - (-HALF_W), p.z);
+      if (distToGoal < 26 && p.aiCooldown <= 0) {
+        // ゴール隅を狙う最強シュート
+        const targetZ = (Math.random() > 0.5 ? 1 : -1) * 2.8;
+        kickBallToward(p, -HALF_W - 1, targetZ, p.kickPower * 1.25, 2.0);
+        return;
+      }
+      const nearDef = homePlayers.find(d => Math.hypot(d.x - p.x, d.z - p.z) < 6.5);
+      if (nearDef && p.aiCooldown <= 0) {
+        const bestMate = awayPlayers.find(m => m !== p && m.pos !== 'GK' && m.x < p.x - 1);
+        if (bestMate) {
+          kickBallToward(p, bestMate.x - 4, bestMate.z, 27, 0.2);
+          p.aiCooldown = 0.45;
+          return;
+        }
+      }
+      moveToward(p, -HALF_W + 4, p.z * 0.25, p.maxSpeed * 0.95, dt);
+      return;
+    }
+
+    // CPU守備時（最強の2人連動ハイプレス！）
+    if (weHaveBall) {
+      if (p === primaryPresser) {
+        // 1人目：最短距離でボールホルダーへ猛プレス！
+        moveToward(p, ball.x, ball.z, p.maxSpeed * 1.05, dt);
+        return;
+      }
+      if (p === secondaryCover) {
+        // 2人目：一番近い味方FWとボールの間（パスコース）を塞ぐ！
+        const targetFw = homePlayers.find(h => ['CF', 'LWG', 'RWG'].includes(h.pos)) || homePlayers[0];
+        const blockX = ball.x * 0.45 + targetFw.x * 0.55;
+        const blockZ = ball.z * 0.45 + targetFw.z * 0.55;
+        moveToward(p, blockX, blockZ, p.maxSpeed * 0.98, dt);
+        return;
+      }
+    }
+
+    // 攻撃的ハイラインで押し上げつつコンパクトに守る
+    const targetX = Math.max(-HALF_W + 10, p.baseX + ball.x * 0.45 - 6);
+    const targetZ = p.baseZ * 0.78 + ball.z * 0.22;
+    moveToward(p, targetX, targetZ, p.maxSpeed * 0.94, dt);
+  });
+}
+
+function moveToward(p, tx, tz, spd, dt) {
+  const dx = tx - p.x;
+  const dz = tz - p.z;
+  const d = Math.hypot(dx, dz);
+  if (d > 0.35) steerPlayer(p, (dx / d) * spd, (dz / d) * spd, dt);
+  else steerPlayer(p, 0, 0, dt);
+}
+
+// =========================================================
+// 7. 3Dボール物理＆アクション最優先キック（パスアシストLv.2）
 // =========================================================
 function updateBallPhysics3D(dt) {
   if (ball.owner) {
@@ -559,13 +644,14 @@ function updateBallPhysics3D(dt) {
     ball.z = ball.owner.z + ball.owner.facingZ * 0.72;
     ball.y = 0.32;
 
-    // 守備によるボール奪取判定
     const opps = ball.owner.team === 'home' ? awayPlayers : homePlayers;
     for (const opp of opps) {
       if (opp.pos === 'GK' || opp.slideTimer > 0) continue;
-      const isMatch = (opp.team === 'home' && opp === controlledPlayer && isMatchupActive);
-      const reach = isMatch ? 1.85 : 1.2;
-      if (Math.hypot(opp.x - ball.x, opp.z - ball.z) < reach && Math.random() < (isMatch ? 0.25 : 0.08)) {
+      const isHomeMatch = (opp.team === 'home' && opp === controlledPlayer && isMatchupActive);
+      const isCpuLegend = (opp.team === 'away');
+      const reach = isHomeMatch ? 1.9 : (isCpuLegend ? 1.45 : 1.2);
+      const stealRate = isHomeMatch ? 0.28 : (isCpuLegend ? 0.16 : 0.08);
+      if (Math.hypot(opp.x - ball.x, opp.z - ball.z) < reach && Math.random() < stealRate) {
         ball.owner = opp;
         if (opp.team === 'home') controlledPlayer = opp;
         break;
@@ -578,7 +664,6 @@ function updateBallPhysics3D(dt) {
   ball.z += ball.vz * dt;
   ball.y += ball.vy * dt;
 
-  // 重力＆芝生バウンド
   if (ball.y > 0.32 || ball.vy > 0) {
     ball.vy -= 22 * dt;
     if (ball.y <= 0.32) {
@@ -593,28 +678,21 @@ function updateBallPhysics3D(dt) {
     ball.vz *= Math.pow(0.45, dt);
   }
 
-  // ゴール判定
-  if (ball.x > HALF_W && Math.abs(ball.z) < GOAL_W / 2 && ball.y < GOAL_H) {
-    handleGoal('home'); return;
-  }
-  if (ball.x < -HALF_W && Math.abs(ball.z) < GOAL_W / 2 && ball.y < GOAL_H) {
-    handleGoal('away'); return;
-  }
+  if (ball.x > HALF_W && Math.abs(ball.z) < GOAL_W / 2 && ball.y < GOAL_H) { handleGoal('home'); return; }
+  if (ball.x < -HALF_W && Math.abs(ball.z) < GOAL_W / 2 && ball.y < GOAL_H) { handleGoal('away'); return; }
 
-  // ラインアウト時は簡易スローイン／ゴールキック
   if (Math.abs(ball.x) > HALF_W + 1 || Math.abs(ball.z) > HALF_H + 1) {
     ball.x = Math.max(-HALF_W + 2, Math.min(HALF_W - 2, ball.x));
     ball.z = Math.max(-HALF_H + 2, Math.min(HALF_H - 2, ball.z));
     ball.vx *= -0.3; ball.vz *= -0.3;
   }
 
-  // トラップ＆パスカット（蹴った直後の吸い戻し完全防止）
   if (ball.y < 2.2) {
     const all = [...homePlayers, ...awayPlayers];
     for (const p of all) {
       if (p === ball.lastKicker && ball.kickIgnoreTimer > 0) continue;
       const isMatch = (p.team === 'home' && p === controlledPlayer && isMatchupActive);
-      const reach = p.pos === 'GK' ? 1.8 : (isMatch ? 2.1 : 1.25);
+      const reach = p.pos === 'GK' ? 1.85 : (isMatch ? 2.1 : 1.3);
       if (Math.hypot(p.x - ball.x, p.z - ball.z) < reach) {
         ball.owner = p;
         ball.vx = 0; ball.vy = 0; ball.vz = 0;
@@ -631,7 +709,7 @@ function kickBallToward(kicker, tx, tz, speed, vy = 0) {
   const dist = Math.max(0.1, Math.hypot(dx, dz));
   ball.owner = null;
   ball.lastKicker = kicker;
-  ball.kickIgnoreTimer = 0.25; // ドリブル即キャンセル＆吸い戻し防止！
+  ball.kickIgnoreTimer = 0.25;
   ball.vx = (dx / dist) * speed;
   ball.vz = (dz / dist) * speed;
   ball.vy = vy;
@@ -644,12 +722,12 @@ function kickBallToward(kicker, tx, tz, speed, vy = 0) {
   if (typeof StadiumSound !== 'undefined') StadiumSound.playKick(speed > 32);
 }
 
-// 【最優先割り込み】ボタン押下でドリブルを即キャンセルして必ず蹴る
+// パスアシストLv.2（入力方向を重視しつつ適度に味方へ補正）
 function executeAction(action) {
   if (!matchActive || matchState.paused) return;
 
   const canKick = (ball.owner && ball.owner.team === 'home') ||
-    (!ball.owner && controlledPlayer && Math.hypot(controlledPlayer.x - ball.x, controlledPlayer.z - ball.z) < 2.5);
+    (!ball.owner && controlledPlayer && Math.hypot(controlledPlayer.x - ball.x, controlledPlayer.z - ball.z) < 2.6);
 
   if (canKick) {
     const passer = (ball.owner && ball.owner.team === 'home') ? ball.owner : controlledPlayer;
@@ -665,13 +743,14 @@ function executeAction(action) {
         const dist = Math.hypot(dx, dz);
         if (dist < 2.5) return;
         const dot = (dx * aimX + dz * aimZ) / dist;
-        const score = dot * 45 - dist * 0.25;
-        if (score > bestScore) { bestScore = score; target = m; }
+        // Lv.2: 方向一致(dot)を強く評価
+        const score = dot * 60 - dist * 0.22;
+        if (score > bestScore && dot > 0.15) { bestScore = score; target = m; }
       });
 
-      const tx = target ? target.x + (action === 'through' ? 9 : 0) : passer.x + aimX * 22;
+      const tx = target ? target.x + (action === 'through' ? 10 : 0) : passer.x + aimX * 22;
       const tz = target ? target.z : passer.z + aimZ * 22;
-      const spd = action === 'through' ? 30 : 26;
+      const spd = action === 'through' ? 30 : 27;
       const vy = action === 'loft' ? 9.5 : 0.2;
       kickBallToward(passer, tx, tz, spd, vy);
       if (target) controlledPlayer = target;
@@ -679,16 +758,8 @@ function executeAction(action) {
     return;
   }
 
-  // 守備時
   if (action === 'pass') {
-    let best = homePlayers.find(p => p.pos !== 'GK');
-    let bestD = Infinity;
-    homePlayers.forEach(p => {
-      if (p.pos === 'GK') return;
-      const d = Math.hypot(p.x - ball.x, p.z - ball.z);
-      if (d < bestD) { bestD = d; best = p; }
-    });
-    controlledPlayer = best;
+    controlledPlayer = getClosestPlayer(homePlayers.filter(p => p.pos !== 'GK'), ball.x, ball.z);
   } else if (action === 'shoot' && controlledPlayer && controlledPlayer.slideTimer <= 0) {
     const dx = ball.x - controlledPlayer.x;
     const dz = ball.z - controlledPlayer.z;
@@ -709,7 +780,7 @@ function fireShot(charge) {
 }
 
 // =========================================================
-// 6. Three.js モデル位置＆アニメーション同期
+// 8. モデル同期・レーダー・ゴール・ゴールデンゴール決着
 // =========================================================
 function sync3DModels() {
   ballMesh.position.set(ball.x, ball.y, ball.z);
@@ -776,9 +847,16 @@ function handleGoal(team) {
   if (team === 'home') matchState.scoreHome++; else matchState.scoreAway++;
   document.getElementById('score-home').textContent = matchState.scoreHome;
   document.getElementById('score-away').textContent = matchState.scoreAway;
+
+  // ゴールデンゴール中ならその瞬間に試合終了（先に点取った方の勝ち！）
+  if (matchState.isGoldenGoal) {
+    setTimeout(() => endMatch(team), 1200);
+    return;
+  }
+
   const banner = document.getElementById('match-banner-overlay');
   document.getElementById('banner-title').textContent = 'GOAL!!';
-  document.getElementById('banner-sub').textContent = team === 'home' ? 'MY DREAM CLUB ゴール！' : 'CPU ゴール！';
+  document.getElementById('banner-sub').textContent = team === 'home' ? 'MY DREAM CLUB ゴール！' : 'CPU 最強AI ゴール！';
   document.getElementById('match-stats-panel').classList.add('hidden');
   document.getElementById('banner-secondhalf-btn').classList.add('hidden');
   document.getElementById('banner-action-btn').classList.add('hidden');
@@ -792,7 +870,7 @@ function startSecondHalf() {
   matchState.paused = false;
 }
 
-function endMatch() {
+function endMatch(goldenWinner = null) {
   matchState.paused = true;
   if (typeof StadiumSound !== 'undefined') StadiumSound.playWhistle(true);
   const total = Math.max(0.1, matchState.homePossessionTime + matchState.awayPossessionTime);
@@ -801,7 +879,9 @@ function endMatch() {
   document.getElementById('stat-shots').textContent = `${matchState.homeShots} - ${matchState.awayShots}`;
   document.getElementById('match-stats-panel').classList.remove('hidden');
   document.getElementById('banner-title').textContent = `FULL TIME ${matchState.scoreHome} - ${matchState.scoreAway}`;
-  document.getElementById('banner-sub').textContent = '試合終了！';
+  document.getElementById('banner-sub').textContent = goldenWinner
+    ? `ゴールデンゴール決着！${goldenWinner === 'home' ? 'MYC勝利！' : 'CPU勝利！'}`
+    : '試合終了！';
   document.getElementById('banner-secondhalf-btn').classList.add('hidden');
   document.getElementById('banner-action-btn').classList.remove('hidden');
   document.getElementById('match-banner-overlay').classList.remove('hidden');
@@ -815,7 +895,7 @@ function finishMatchAndReturn() {
 function abortMatch() { finishMatchAndReturn(); }
 
 // =========================================================
-// 7. フローティングスティック（左半分どこでも出現）＋独立ボタン
+// 9. フローティングスティック＆独立ボタン
 // =========================================================
 (function initControls() {
   const area = document.getElementById('floating-stick-area');
@@ -864,7 +944,7 @@ function abortMatch() { finishMatchAndReturn(); }
       e.preventDefault(); e.stopPropagation();
       btn.classList.add('active-press');
       const atk = (ball.owner && ball.owner.team === 'home') ||
-        (!ball.owner && controlledPlayer && Math.hypot(controlledPlayer.x - ball.x, controlledPlayer.z - ball.z) < 2.5);
+        (!ball.owner && controlledPlayer && Math.hypot(controlledPlayer.x - ball.x, controlledPlayer.z - ball.z) < 2.6);
       if (atk) {
         if (action === 'shoot') { isChargingShot = true; shotCharge = 0.25; }
         else executeAction(action);
