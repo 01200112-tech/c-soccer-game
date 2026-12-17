@@ -3,8 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>FOOTBALL GAME - E-FOOTBALL STYLE</title>
+  <title>FOOTBALL GAME 3D - E-FOOTBALL STYLE</title>
   <link rel="stylesheet" href="./style.css">
+  <!-- 本物の3Dエンジン Three.js を読み込み -->
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
 </head>
 <body>
   <!-- =========================================
@@ -81,9 +83,9 @@
     <section id="main-menu-grid">
       <button class="menu-card match-cyan" onclick="openMatchMenu()">
         <div class="menu-icon">🏟️</div>
-        <div class="menu-en">MATCH</div>
+        <div class="menu-en">3D MATCH</div>
         <div class="menu-ja">しあい</div>
-        <div class="menu-desc">リーグ戦・イベント戦・フリー戦</div>
+        <div class="menu-desc">Three.js 3Dエンジン搭載</div>
       </button>
 
       <button class="menu-card team-dark" onclick="openMyTeam()">
@@ -112,7 +114,7 @@
   </div>
 
   <!-- =========================================
-       画面2：マイチーム（ゲームプラン・スカッド編成）
+       画面2：マイチーム
        ========================================= -->
   <div id="myteam-screen" class="hidden">
     <header class="myteam-topbar">
@@ -162,15 +164,8 @@
           <div class="pitch-line penalty-bottom"></div>
           <div id="starters-layer"></div>
 
-          <button id="pos-edit-btn" class="pos-edit-btn" onclick="togglePositionEdit()" title="ここを押すとポジションエディットができるよ">
-            <svg viewBox="0 0 60 60" width="34" height="34">
-              <line x1="30" y1="8" x2="30" y2="52" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
-              <line x1="8" y1="30" x2="52" y2="30" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
-              <polyline points="22,16 30,8 38,16" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-              <polyline points="22,44 30,52 38,44" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-              <polyline points="16,22 8,30 16,38" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-              <polyline points="44,22 52,30 44,38" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
+          <button id="pos-edit-btn" class="pos-edit-btn" onclick="togglePositionEdit()" title="ポジションエディット">
+            <span style="font-size:22px;">✚</span>
             <span class="pos-edit-label">POS配置</span>
           </button>
         </div>
@@ -185,7 +180,7 @@
     <header class="myteam-topbar">
       <button class="back-home-btn" onclick="closeMatchMenu()">◀ ホームへ戻る</button>
       <div class="myteam-title-box">
-        <span class="myteam-badge" style="background:#38bdf8;">MATCH MODE</span>
+        <span class="myteam-badge" style="background:#38bdf8;">3D MATCH MODE</span>
         <h2>対戦モード選択</h2>
       </div>
       <div class="currency-box coin">
@@ -205,12 +200,12 @@
         <div class="division-card">
           <div class="div-badge" id="league-div-badge">DIVISION 10</div>
           <div class="div-record" id="league-record-text">現在成績: 0勝 0分 0敗（昇格まであと 3勝）</div>
-          <div class="div-ai-level" id="league-ai-info">対戦相手AIランク: レジェンド戦術AI搭載</div>
-          <div class="div-reward-info">昇格報酬: 50,000 GP（上位Divで豪華報酬）</div>
+          <div class="div-ai-level" id="league-ai-info">対戦相手AIランク: 3D戦術AI搭載</div>
+          <div class="div-reward-info">昇格報酬: 50,000 GP</div>
         </div>
 
         <button class="start-match-btn league-btn" onclick="startMatch('league', { name: 'リーグ戦 ' + document.getElementById('league-div-badge').textContent, aiLevel: getLeagueAiLevel() })">
-          ⚽ リーグ戦 Kick Off！
+          ⚽ 3Dリーグ戦 Kick Off！
         </button>
       </div>
 
@@ -221,41 +216,44 @@
             <span class="event-timer-pill" id="event-refresh-timer">更新まで 20:00</span>
           </div>
           <h3>🪙 イベント戦（希少コイン獲得）</h3>
-          <p>全5イベント制覇で貴重なコインを獲得！（1イベント初回勝利で <strong>+50 COIN</strong>）</p>
+          <p>全5イベント制覇で貴重なコインを獲得！（初回勝利で <strong>+50 COIN</strong>）</p>
         </div>
-
         <div class="event-list" id="event-stages-list"></div>
       </div>
 
       <div class="mode-column free-col">
         <div class="mode-col-header">
-          <span class="mode-tag free-tag">FRIENDLY MATCH</span>
+          <span class="mode-tag free-tag">FRIENDLY 3D MATCH</span>
           <h3>🏟️ フリー戦（エキシビション）</h3>
-          <p>勝敗ポイントも報酬もかかっていない自由な練習試合。新フォーメーションのテストに最適！</p>
+          <p>新3Dエンジン・フローティングスティック・守備AIのテストに最適！</p>
         </div>
 
         <div class="free-match-box">
           <div class="free-icon">⚡</div>
-          <div class="free-title">CPU テストマッチ</div>
-          <div class="free-sub">難易度：スーパースターAI（報酬・変動なし）</div>
+          <div class="free-title">CPU 3Dテストマッチ</div>
+          <div class="free-sub">左半分どこでもスティックが出現します</div>
           <ul class="free-features">
-            <li>・マイチームの陣形がそのまま反映</li>
-            <li>・パスワークやシュートの操作練習</li>
-            <li>・何度でも自由にプレイ可能</li>
+            <li>・Three.js 3Dスタジアム＆立体選手</li>
+            <li>・ドリブル即キャンセル＆確実パス</li>
+            <li>・強化ゾーンディフェンス＆GK飛び出し</li>
           </ul>
         </div>
 
-        <button class="start-match-btn free-btn" onclick="startMatch('free', { name: 'フリー戦（練習試合）', aiLevel: 1.08 })">
-          ▶ フリー戦を始める
+        <button class="start-match-btn free-btn" onclick="startMatch('free', { name: '3Dフリー戦（練習試合）', aiLevel: 1.05 })">
+          ▶ 3Dフリー戦を始める
         </button>
       </div>
     </div>
   </div>
 
   <!-- =========================================
-       画面4：2.5D斜め見下ろし試合エンジン画面
+       画面4：Three.js 本物の3D試合エンジン画面
        ========================================= -->
   <div id="match-gameplay-screen" class="hidden">
+    <!-- Three.js WebGL描画コンテナ -->
+    <div id="threejs-container"></div>
+
+    <!-- 上部スコアHUD -->
     <div class="match-hud-top">
       <div class="scoreboard-box">
         <span class="team-abbr home">MYC</span>
@@ -265,64 +263,48 @@
         <span class="team-abbr away">CPU</span>
         <span class="match-clock" id="match-clock">1st 00:00</span>
       </div>
-      <div class="match-mode-label" id="hud-mode-title">FREE MATCH</div>
+      <div class="match-mode-label" id="hud-mode-title">3D FREE MATCH</div>
       <div style="display:flex;gap:8px;pointer-events:auto;">
         <button id="sound-toggle-btn" class="sound-btn" onclick="toggleMatchSound()">🔊 音ON</button>
         <button class="quit-match-btn" onclick="abortMatch()">試合中断</button>
       </div>
     </div>
 
-    <canvas id="match-canvas"></canvas>
+    <!-- 2Dミニレーダー（右上に固定） -->
+    <canvas id="radar-canvas" width="144" height="94"></canvas>
 
-    <div class="virtual-pad-layer">
-      <div id="joystick-zone" class="joystick-zone">
-        <div class="joystick-base">
-          <div id="joystick-knob" class="joystick-knob"></div>
-        </div>
-      </div>
-
-      <div class="action-buttons-zone">
-        <div class="shot-gauge-bar"><div id="shot-gauge-fill"></div></div>
-        <div class="pad-diamond">
-          <button id="btn-pad-top" class="v-btn btn-top" data-action="through">スルー</button>
-          <button id="btn-pad-left" class="v-btn btn-left" data-action="shoot">シュート</button>
-          <button id="btn-pad-right" class="v-btn btn-right" data-action="loft">フライ</button>
-          <button id="btn-pad-bottom" class="v-btn btn-bottom" data-action="pass">パス</button>
-        </div>
+    <!-- 左半分どこを触っても出現するフローティング・スティック専用レイヤー -->
+    <div id="floating-stick-area">
+      <div id="floating-stick-base" class="floating-stick-base hidden">
+        <div id="floating-stick-knob" class="floating-stick-knob"></div>
       </div>
     </div>
 
-    <!-- ゴール／ハーフタイム（選手交代）／試合終了スタッツバナー -->
+    <!-- 右下4ボタン（独立最前面レイヤーで100%反応） -->
+    <div class="action-buttons-zone">
+      <div class="shot-gauge-bar"><div id="shot-gauge-fill"></div></div>
+      <div class="pad-diamond">
+        <button id="btn-pad-top" class="v-btn btn-top" type="button">スルー</button>
+        <button id="btn-pad-left" class="v-btn btn-left" type="button">シュート</button>
+        <button id="btn-pad-right" class="v-btn btn-right" type="button">フライ</button>
+        <button id="btn-pad-bottom" class="v-btn btn-bottom" type="button">パス</button>
+      </div>
+    </div>
+
+    <!-- ゴール／ハーフタイム／試合終了オーバーレイ -->
     <div id="match-banner-overlay" class="hidden">
       <div class="banner-box">
         <div class="banner-title" id="banner-title">GOAL!!</div>
         <div class="banner-sub" id="banner-sub">決めた選手名</div>
 
-        <!-- 試合終了スタッツ表示エリア -->
         <div id="match-stats-panel" class="match-stats-panel hidden">
           <div class="stat-row"><span>ボール支配率</span><span id="stat-possession">50% - 50%</span></div>
           <div class="stat-row"><span>シュート数</span><span id="stat-shots">0 - 0</span></div>
         </div>
 
-        <!-- ハーフタイム選手交代エリア（Step 9） -->
-        <div id="halftime-sub-panel" class="halftime-sub-panel hidden">
-          <div class="sub-header-info">🔄 選手交代（残り <span id="sub-remain-count">5</span>人）：スタメンとベンチをタップして交代（後半出場でスーパーサブ発動！）</div>
-          <div class="sub-columns">
-            <div class="sub-col">
-              <div class="sub-col-title">ピッチ出場中（スタミナ）</div>
-              <div id="sub-active-list" class="sub-list"></div>
-            </div>
-            <div class="sub-col">
-              <div class="sub-col-title">ベンチ控え（11人）</div>
-              <div id="sub-bench-list" class="sub-list"></div>
-            </div>
-          </div>
-        </div>
-
         <div style="margin-top:12px;">
-          <button id="banner-sub-toggle-btn" class="hidden" onclick="toggleHalfTimeSubPanel()">👕 選手交代を開く</button>
           <button id="banner-secondhalf-btn" class="hidden" onclick="startSecondHalf()">▶ 後半キックオフ</button>
-          <button id="banner-action-btn" class="hidden" onclick="finishMatchAndReturn()">ホーム／モード選択へ戻る</button>
+          <button id="banner-action-btn" class="hidden" onclick="finishMatchAndReturn()">モード選択へ戻る</button>
         </div>
       </div>
     </div>
@@ -332,13 +314,6 @@
 
   <div id="jackpot-overlay" class="hidden" onclick="closeJackpot()">
     <div class="lightning-flash"></div>
-    <svg class="lightning-bolt bolt-left" viewBox="0 0 100 300">
-      <polygon points="55,0 15,130 48,130 20,300 90,115 52,115" fill="#fef08a" stroke="#facc15" stroke-width="3"/>
-    </svg>
-    <svg class="lightning-bolt bolt-right" viewBox="0 0 100 300">
-      <polygon points="45,0 85,140 50,140 75,300 10,120 48,120" fill="#e0f2fe" stroke="#38bdf8" stroke-width="3"/>
-    </svg>
-
     <div class="jackpot-card">
       <div class="jp-banner" id="jp-rarity">BIGTIME</div>
       <div class="jp-pos-ovr">
@@ -354,7 +329,6 @@
 
   <script src="./home.js"></script>
   <script src="./sound.js"></script>
-  <script src="./ai_brain.js"></script>
   <script src="./match.js"></script>
 </body>
 </html>
